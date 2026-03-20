@@ -36,6 +36,12 @@ hologram/
 python -m pip install -e .
 ```
 
+If you already have the dependencies installed and are working offline, use:
+
+```bash
+python -m pip install --no-build-isolation -e .
+```
+
 For test tooling:
 
 ```bash
