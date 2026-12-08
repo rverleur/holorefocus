@@ -1,0 +1,56 @@
+{
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "normalized_rmse_limit": 0.0001,
+  "max_absolute_error_limit": 0.001,
+  "comparisons": [
+    {
+      "depth_m": 0.005,
+      "rmse": 2.6619394667921155e-08,
+      "normalized_rmse": 1.23310637866971e-07,
+      "max_absolute_error": 2.980232238769531e-07,
+      "finite": true,
+      "passed": true
+    },
+    {
+      "depth_m": 0.01,
+      "rmse": 2.5268188332167446e-08,
+      "normalized_rmse": 1.2103198651761572e-07,
+      "max_absolute_error": 2.384185791015625e-07,
+      "finite": true,
+      "passed": true
+    },
+    {
+      "depth_m": 0.015,
+      "rmse": 2.340664403349397e-08,
+      "normalized_rmse": 1.1744037208661532e-07,
+      "max_absolute_error": 1.7881393432617188e-07,
+      "finite": true,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

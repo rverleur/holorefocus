@@ -1,10 +1,14 @@
-"""Diffraction helpers for Rayleigh-Sommerfeld hologram propagation."""
+"""Rayleigh-Sommerfeld propagation through the native CPU backend."""
 
 from __future__ import annotations
 
-import math
+import sys
+from typing import Any
 
-import torch
+import numpy as np
+
+from . import _rust
+from ._arrays import require_cpu, to_numpy, wrap
 
 
 def build_rayleigh_sommerfeld_kernel(
@@ -12,43 +16,35 @@ def build_rayleigh_sommerfeld_kernel(
     wavelength: float,
     pixel_pitch: float,
     *,
-    device: torch.device,
-) -> torch.Tensor:
-    """Precompute the unit propagation kernel used for all refocus depths.
+    device: Any = None,
+) -> Any:
+    """Precompute the depth-independent complex propagation kernel in Rust."""
 
-    The returned tensor is the depth-independent part of the transfer function.
-    Refocusing at a specific depth only needs ``exp(kernel * depth)``.
-    """
-
+    require_cpu(device)
     height, width = shape
-    frequency_y = torch.fft.fftfreq(height, d=pixel_pitch, device=device)
-    frequency_x = torch.fft.fftfreq(width, d=pixel_pitch, device=device)
-    fy, fx = torch.meshgrid(frequency_y, frequency_x, indexing="ij")
-
-    # The square root naturally becomes complex for evanescent components,
-    # which lets the Fourier-domain propagation model handle them correctly.
-    propagation_term = 1.0 - (wavelength * fx) ** 2 - (wavelength * fy) ** 2
-    propagation_term = propagation_term.to(torch.complex64)
-    return -1j * (2.0 * math.pi / wavelength) * torch.sqrt(propagation_term)
+    kernel = _rust.build_rayleigh_sommerfeld_kernel(
+        height, width, wavelength, pixel_pitch
+    )
+    torch = sys.modules.get("torch")
+    torch_device = getattr(torch, "device", None)
+    if torch_device is not None and isinstance(device, torch_device):
+        return torch.from_numpy(kernel)
+    return kernel
 
 
 def refocus_stack(
-    spectrum: torch.Tensor,
-    unit_kernel: torch.Tensor,
-    depths: torch.Tensor,
-) -> torch.Tensor:
-    """Refocus a cached hologram spectrum at one or more depths."""
+    spectrum: Any,
+    unit_kernel: Any,
+    depths: Any,
+    *,
+    threads: int = 0,
+) -> Any:
+    """Refocus a cached spectrum at one or more depths entirely in Rust."""
 
-    if depths.ndim == 0:
-        depths = depths.unsqueeze(0)
-
-    depths = depths.to(device=spectrum.device, dtype=torch.float32).reshape(-1, 1, 1)
-
-    # Each requested depth gets its own transfer function, but the cached
-    # hologram spectrum is shared across the whole batch.
-    propagation_kernel = torch.exp(unit_kernel.unsqueeze(0) * depths)
-    propagated_spectrum = spectrum.unsqueeze(0) * propagation_kernel
-
-    # The original implementation uses the propagated field magnitude as the
-    # returned refocused image.
-    return torch.abs(torch.fft.ifft2(propagated_spectrum))
+    spectrum_array = to_numpy(spectrum, np.complex64)
+    kernel_array = to_numpy(unit_kernel, np.complex64)
+    depth_array = to_numpy(depths).reshape(-1)
+    return wrap(
+        _rust.refocus_stack(spectrum_array, kernel_array, depth_array, threads),
+        spectrum,
+    )

@@ -1,16 +1,10 @@
 # holorefocus
 
-`holorefocus` is a small Python package for refocusing digital holograms with a Rayleigh-Sommerfeld transfer kernel implemented in PyTorch. The importable Python package is `holorefocus`.
+`holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API. It runs on the CPU and accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
 
-The original project was a single script that mixed image preparation, diffraction math, analysis utilities, and an ad hoc example block in one file. This repository turns that into a package with a clear `src/` layout, tests, CI, and documentation.
+The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU comparisons. See [the benchmark protocol and results](benchmarks/README.md).
 
-## What Changed
-
-- The code now ships as an installable package instead of a single script.
-- Helper logic that does not belong inside the main class has been moved into focused modules.
-- Public function and module names now follow snake_case naming.
-- The preprocessing path now supports Hann-window apodization before padding to reduce edge ringing during propagation.
-- Minimum-amplitude projection is implemented as a reusable analysis function and called through the class.
+Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The engine uses RustFFT and a Rayon thread pool, caches its propagation state, and reuses scratch buffers. Each returned image owns its data and remains valid after another refocus call.
 
 ## Package Layout
 
@@ -18,35 +12,41 @@ The original project was a single script that mixed image preparation, diffracti
 holorefocus/
 ├── .github/workflows/ci.yml
 ├── .python-version
+├── Cargo.toml
+├── Cargo.lock
 ├── README.md
 ├── pyproject.toml
 ├── uv.lock
+├── rust/src/lib.rs
+├── benchmarks/
 ├── src/holorefocus
 │   ├── __init__.py
+│   ├── _arrays.py
 │   ├── analysis.py
 │   ├── hologram.py
 │   ├── preprocessing.py
 │   └── propagation.py
 └── tests
     ├── test_hologram.py
-    └── test_preprocessing.py
+    ├── test_preprocessing.py
+    └── test_rust_parity.py
 ```
 
 ## Installation
 
-From the repository root, use [uv](https://docs.astral.sh/uv/) to create or update the project environment and install the package in editable mode, including the test tools:
+Install a Rust toolchain with Cargo, then use [uv](https://docs.astral.sh/uv/) from the repository root. Maturin builds the native extension in release mode. Include the test extra to install pytest and the PyTorch benchmark reference dependencies:
 
 ```bash
 uv sync --locked --extra test
 ```
 
-The `.python-version` file pins the development interpreter to **Python 3.12.8**. uv reuses an installed matching interpreter or downloads it if needed. The package itself continues to support Python 3.10 and newer.
+The `.python-version` file pins the development interpreter to **Python 3.12.8**. uv reuses an installed matching interpreter or downloads it if needed. The package metadata supports Python 3.10 and newer. For the NumPy-only runtime, omit `--extra test`.
 
 Dependencies are locked in `uv.lock`. The project sets `link-mode = "hardlink"` so compatible wheels share files with uv's global cache instead of creating independent copies in each environment when the cache and environment are on the same filesystem. Reuse depends on matching package versions and compatible wheels as well as the Python version. `uv cache dir` shows the cache location; this project does not use a local cache.
 
 In your IDE, select `.venv/bin/python` as the project interpreter (`.venv/Scripts/python.exe` on Windows). Environment activation is optional when using `uv run`.
 
-For an offline sync after the required dependencies and interpreter have been cached:
+For an offline sync after the interpreter, Python build dependencies, and Rust crates have been cached:
 
 ```bash
 uv sync --locked --offline --extra test
@@ -55,11 +55,11 @@ uv sync --locked --offline --extra test
 ## Quick Start
 
 ```python
-import torch
+import numpy as np
 
 from holorefocus import Hologram
 
-raw_hologram = torch.rand(1024, 1024)
+raw_hologram = np.random.default_rng(0).random((1024, 1024), dtype=np.float32)
 
 holo = Hologram(
     image=raw_hologram,
@@ -67,12 +67,15 @@ holo = Hologram(
     pixel_pitch=1.07e-6,
     padding_factor=1.0,
     apodization="hann",
+    threads=12,
 )
 
 refocused = holo.refocus(0.01)
 depth_stack = holo.refocus([0.005, 0.010, 0.015])
 minimum_projection = holo.minimum_amplitude_projection(0.001, 0.050, steps=250)
 ```
+
+NumPy input returns NumPy refocus images; CPU PyTorch input returns CPU tensors. Projections always return NumPy arrays with amplitude and depth channels. The Rust backend defaults to CPU, rejects GPU devices, and does not provide PyTorch autograd. `threads` defaults to the logical CPU count. The `raw_hologram`, `windowed_hologram`, `padded_hologram`, `spectrum`, and `unit_kernel` properties return diagnostic snapshots; changing them does not change the engine's internal state.
 
 ## Design Notes
 
@@ -83,7 +86,7 @@ minimum_projection = holo.minimum_amplitude_projection(0.001, 0.050, steps=250)
 3. A 2D Hann window can be applied to taper the field near the boundaries.
 4. The image is padded to provide propagation margin and can optionally be expanded to the next power-of-two FFT size.
 5. The FFT of the padded hologram and the unit Rayleigh-Sommerfeld kernel are cached.
-6. Refocusing at one or more depths reuses those cached tensors.
+6. Refocusing at one or more depths reuses those cached arrays and FFT workspaces. Multi-depth outputs and projections are computed one depth at a time to bound working memory. Projection `batch_size` is retained for API compatibility and validation; it does not change the Rust engine's one-depth-at-a-time execution.
 
 ### Why Hann Windowing
 
@@ -105,6 +108,10 @@ Run tests with:
 uv run --locked --extra test pytest -q
 ```
 
-If PyTorch is not available in the active environment, the tests are written to skip cleanly rather than fail during collection.
+After changing Rust sources, rebuild the extension with:
 
-Build the wheel and source distribution with `uv build`.
+```bash
+uv sync --locked --extra test --reinstall-package holorefocus
+```
+
+Build the wheel and source distribution with `uv build`. Wheels contain a platform-specific Rust extension; source installs require Cargo. The runtime Rust core does not depend on CUDA, Metal, or a system FFT library.

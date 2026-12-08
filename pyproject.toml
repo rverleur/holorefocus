@@ -1,28 +1,27 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
-build-backend = "setuptools.build_meta"
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
 
 [project]
 name = "holorefocus"
 version = "0.1.0"
-description = "Python holography processing utilities for Rayleigh-Sommerfeld refocusing built on PyTorch."
+description = "CPU Rust kernels with a thin Python API for Rayleigh-Sommerfeld hologram refocusing."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-  "numpy>=1.26",
-  "torch>=2.2"
+  "numpy>=1.26"
 ]
 
 [project.optional-dependencies]
 test = [
-  "pytest>=8.0"
+  "pytest>=8.0",
+  "torch>=2.2"
 ]
 
-[tool.setuptools]
-package-dir = { "" = "src" }
-
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.maturin]
+python-source = "src"
+module-name = "holorefocus._rust"
+profile = "release"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
