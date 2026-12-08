@@ -3,9 +3,9 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hologram"
+name = "holorefocus"
 version = "0.1.0"
-description = "Rayleigh-Sommerfeld hologram refocusing utilities built on PyTorch."
+description = "Python holography processing utilities for Rayleigh-Sommerfeld refocusing built on PyTorch."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -26,3 +26,6 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv]
+link-mode = "hardlink"

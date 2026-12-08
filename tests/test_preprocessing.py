@@ -2,7 +2,12 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from hologram.preprocessing import apply_apodization, crop_to_region, next_power_of_two, pad_hologram
+from holorefocus.preprocessing import (
+    apply_apodization,
+    crop_to_region,
+    next_power_of_two,
+    pad_hologram,
+)
 
 
 def test_next_power_of_two_handles_small_values():

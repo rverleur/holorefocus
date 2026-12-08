@@ -2,7 +2,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from hologram import Hologram
+from holorefocus import Hologram
 
 
 def test_background_normalization_is_applied_before_refocus():
@@ -19,7 +19,8 @@ def test_background_normalization_is_applied_before_refocus():
         apodization=None,
     )
 
-    assert torch.allclose(hologram.raw_hologram, torch.full((8, 8), 0.5))
+    expected = torch.full((8, 8), 0.5, device=hologram.device)
+    assert torch.allclose(hologram.raw_hologram, expected)
 
 
 def test_refocus_returns_original_shape_for_single_depth():

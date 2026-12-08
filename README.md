@@ -1,6 +1,6 @@
-# hologram
+# holorefocus
 
-`hologram` is a small Python package for refocusing digital holograms with a Rayleigh-Sommerfeld transfer kernel implemented in PyTorch.
+`holorefocus` is a small Python package for refocusing digital holograms with a Rayleigh-Sommerfeld transfer kernel implemented in PyTorch. The importable Python package is `holorefocus`.
 
 The original project was a single script that mixed image preparation, diffraction math, analysis utilities, and an ad hoc example block in one file. This repository turns that into a package with a clear `src/` layout, tests, CI, and documentation.
 
@@ -15,11 +15,13 @@ The original project was a single script that mixed image preparation, diffracti
 ## Package Layout
 
 ```text
-hologram/
+holorefocus/
 ├── .github/workflows/ci.yml
+├── .python-version
 ├── README.md
 ├── pyproject.toml
-├── src/hologram
+├── uv.lock
+├── src/holorefocus
 │   ├── __init__.py
 │   ├── analysis.py
 │   ├── hologram.py
@@ -32,20 +34,22 @@ hologram/
 
 ## Installation
 
+From the repository root, use [uv](https://docs.astral.sh/uv/) to create or update the project environment and install the package in editable mode, including the test tools:
+
 ```bash
-python -m pip install -e .
+uv sync --locked --extra test
 ```
 
-If you already have the dependencies installed and are working offline, use:
+The `.python-version` file pins the development interpreter to **Python 3.12.8**. uv reuses an installed matching interpreter or downloads it if needed. The package itself continues to support Python 3.10 and newer.
+
+Dependencies are locked in `uv.lock`. The project sets `link-mode = "hardlink"` so compatible wheels share files with uv's global cache instead of creating independent copies in each environment when the cache and environment are on the same filesystem. Reuse depends on matching package versions and compatible wheels as well as the Python version. `uv cache dir` shows the cache location; this project does not use a local cache.
+
+In your IDE, select `.venv/bin/python` as the project interpreter (`.venv/Scripts/python.exe` on Windows). Environment activation is optional when using `uv run`.
+
+For an offline sync after the required dependencies and interpreter have been cached:
 
 ```bash
-python -m pip install --no-build-isolation -e .
-```
-
-For test tooling:
-
-```bash
-python -m pip install -e ".[test]"
+uv sync --locked --offline --extra test
 ```
 
 ## Quick Start
@@ -53,7 +57,7 @@ python -m pip install -e ".[test]"
 ```python
 import torch
 
-from hologram import Hologram
+from holorefocus import Hologram
 
 raw_hologram = torch.rand(1024, 1024)
 
@@ -98,7 +102,9 @@ By default the package still uses replicate padding for the geometric margin aro
 Run tests with:
 
 ```bash
-pytest
+uv run --locked --extra test pytest -q
 ```
 
 If PyTorch is not available in the active environment, the tests are written to skip cleanly rather than fail during collection.
+
+Build the wheel and source distribution with `uv build`.
