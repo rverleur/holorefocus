@@ -4,17 +4,18 @@
 from commit `acc0272252b207e1ed1d93f392e9afe05da6446c`. Its provenance and hashes
 are recorded in `reference_manifest.json` and checked before use. The `current`
 backend imports the installed `holorefocus.Hologram` and records the actual
-loaded source files, so the measured package can be identified.
+loaded source files, so the measured package can be identified. The frozen
+reference is a test fixture only; it is not an installed compatibility API.
 
-## Measured results
+## Recorded results before API cleanup (`f67e49c`)
 
 On Apple M4 Max with 128 GiB RAM, using MPS, Python 3.12.8, PyTorch 2.15.0,
-and NumPy 2.5.5, the optimized package gives these results. Each of the six
+and NumPy 2.5.5, the optimized package at `f67e49c` gave these results. Each of the six
 cases ran in a fresh process with three warmups and 30 synchronized measurements.
-All runs used package source from commit `f67e49c`; subsequent result and
-documentation additions do not change the measured implementation.
+All runs used package source from commit `f67e49c`. These historical reports
+remain unchanged; they do not measure the later preparation-only API cleanup.
 
-| Operation | Original mean, ms (95% interval) | Current mean, ms (95% interval) | Speedup |
+| Operation | Original mean, ms (95% interval) | Optimized `f67e49c` mean, ms (95% interval) | Speedup |
 | --- | ---: | ---: | ---: |
 | Refocus, device tensor | 98.902 (98.735–99.071) | **60.675** (59.897–61.836) | **1.63×** |
 | Refocus, host NumPy array | 100.867 (100.674–101.050) | **61.027** (60.417–62.168) | **1.65×** |
@@ -39,6 +40,21 @@ Raw reports:
 - Host NumPy array: [original](results/reference_host.json), [current](results/current_host.json).
 - Ten-depth projection: [original](results/reference_projection.json), [current](results/current_projection.json).
 - [Full-resolution numerical validation](results/validation.json).
+
+## API cleanup and new measurements
+
+The current constructor prepares the spectrum and kernel without taking a
+depth or rendering an initial image. Refocusing is an explicit `refocus(depth)`
+call. Host timings use `refocus(depth, output="numpy")`, and projection timings
+request NumPy output explicitly. The harness reads dtype/device metadata from
+the cached spectrum and does not depend on removed diagnostic image attributes.
+
+The original fixture still renders its default zero-depth image during
+construction. New reports record this difference in `construction_scope`;
+constructor durations are not equivalent-work comparisons. Both backends still
+receive three warmups before repeated-call timing. New timing reports go under
+`results/api_cleanup/`, preserving the earlier six cases above. No new cleanup
+timings are claimed until those runs and validation finish.
 
 ## Protocol
 
@@ -73,8 +89,9 @@ from benchmarks.benchmark_python import BenchmarkConfig, run_benchmarks
 from benchmarks.validate_python import validate
 
 config = BenchmarkConfig()
-validate(config)
-run_benchmarks(config)
+results_directory = "benchmarks/results/api_cleanup"
+validate(config, output_path=f"{results_directory}/validation.json")
+run_benchmarks(config, output_directory=results_directory, backends=("current",))
 ```
 
 Validation runs outside timings in two isolated worker processes. It compares
@@ -84,5 +101,7 @@ Amplitude errors, bitwise equality, and projection-depth mismatches are reported
 separately. Depth mismatches fail by default. The validator checks that both
 engines received identical inputs, padded dimensions, and float32 depth sequences.
 
-Reports go to `benchmarks/results/`. Constructor fields are individual
-observations, not averaged setup-performance comparisons.
+The example reruns only the current package. Omit `backends` to rerun both
+implementations. Set the validator's IDE `output_path` to the cleanup directory
+as shown above to preserve the historical validation report. Constructor fields
+are individual observations, not averaged setup-performance comparisons.

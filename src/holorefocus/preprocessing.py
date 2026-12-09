@@ -85,10 +85,7 @@ def apply_apodization(image: torch.Tensor, apodization: str | None) -> torch.Ten
     if apodization is None:
         return image
 
-    apodization_name = apodization.lower()
-    if apodization_name == "none":
-        return image
-    if apodization_name == "hann":
+    if apodization == "hann":
         window = build_hann_window(image.shape, device=image.device, dtype=image.dtype)
         return image * window
 
@@ -162,17 +159,3 @@ def pad_hologram(
         right=pad_left + width,
     )
     return padded, crop_region
-
-
-def crop_to_region(image: torch.Tensor, crop_region: CropRegion) -> torch.Tensor:
-    """Crop a 2D image or 3D depth stack back to the original field of view."""
-
-    if image.ndim == 2:
-        return image[crop_region.top:crop_region.bottom, crop_region.left:crop_region.right]
-    if image.ndim == 3:
-        return image[
-            :,
-            crop_region.top:crop_region.bottom,
-            crop_region.left:crop_region.right,
-        ]
-    raise ValueError("image must be 2D or 3D")

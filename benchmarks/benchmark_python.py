@@ -177,21 +177,26 @@ def _prepare(backend, config):
     started = time.perf_counter_ns()
     engine = cls(
         image=torch.from_numpy(image), wavelength=config.wavelength, pixel_pitch=config.pixel_pitch,
-        depth=0.0, padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
+        padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
         apodization=config.apodization, padding_mode=config.padding_mode,
         padding_value=config.padding_value, device=device,
     )
     synchronize()
     metadata["constructor_seconds"] = (time.perf_counter_ns() - started) / 1e9
+    metadata["construction_scope"] = (
+        "preprocessing, cached spectrum/kernel preparation, and initial zero-depth refocus"
+        if backend == "reference" else
+        "preprocessing and cached spectrum/kernel preparation only; no initial refocus"
+    )
     metadata["original_shape"] = list(engine.original_shape)
     metadata["padded_shape"] = list(engine.padded_shape)
-    metadata["actual_device"] = str(engine.raw_hologram.device)
+    metadata["actual_device"] = str(engine.spectrum.device)
     metadata["algorithm"] = (
         "cached spectrum; full torch.fft.ifft2; magnitude then crop"
         if backend == "reference" else
         "cached spectrum; x-first torch.fft.ifft; crop x; strided y inverse FFT; crop y then magnitude"
     )
-    metadata["actual_dtype"] = str(engine.raw_hologram.dtype)
+    metadata["actual_dtype"] = str(engine.spectrum.real.dtype)
     metadata["actual_complex_dtype"] = str(engine.spectrum.dtype)
     if metadata["actual_dtype"] != "torch.float32" or metadata["actual_complex_dtype"] != "torch.complex64":
         raise AssertionError("Expected float32/complex64 preparation")
@@ -269,7 +274,7 @@ def benchmark(backend, operation, output_path, config=None):
                 if tuple(result.shape) != expected_shape:
                     raise AssertionError("Unexpected output shape")
                 if operation == "resident":
-                    if not isinstance(result, torch.Tensor) or result.dtype != torch.float32 or result.device != engine.raw_hologram.device:
+                    if not isinstance(result, torch.Tensor) or result.dtype != torch.float32 or result.device != engine.spectrum.device:
                         raise AssertionError("Resident result must be float32 on the selected device")
                 elif not isinstance(result, np.ndarray) or result.dtype != np.float32:
                     raise AssertionError("Host result must be a float32 NumPy array")
@@ -298,7 +303,7 @@ def benchmark(backend, operation, output_path, config=None):
 def run_benchmarks(config=None, output_directory=None, *, backends=("reference", "current"), operations=("resident", "host", "projection")):
     """Run each comparison case sequentially in a new Python interpreter."""
     config = _config(config)
-    directory = Path(output_directory or ROOT / "benchmarks/results").resolve()
+    directory = Path(output_directory or ROOT / "benchmarks/results/api_cleanup").resolve()
     directory.mkdir(parents=True, exist_ok=True)
     reports = []
     code = "import json,sys; from benchmarks.benchmark_python import benchmark; benchmark(**json.load(sys.stdin))"
@@ -316,5 +321,5 @@ def run_benchmarks(config=None, output_directory=None, *, backends=("reference",
 
 if __name__ == "__main__":
     config = BenchmarkConfig()
-    output_directory = ROOT / "benchmarks/results"
+    output_directory = ROOT / "benchmarks/results/api_cleanup"
     run_benchmarks(config, output_directory)

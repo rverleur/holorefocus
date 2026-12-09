@@ -39,26 +39,20 @@ def refocus_stack(
     unit_kernel: torch.Tensor,
     depths: torch.Tensor,
     *,
-    crop_region: CropRegion | None = None,
+    crop_region: CropRegion,
 ) -> torch.Tensor:
-    """Refocus depths, optionally computing only the requested spatial crop.
+    """Refocus prepared 1-D float32 depths into the requested spatial crop.
 
     Transform x first, retain the requested x coordinates, then transform y.
     Cropping an already transformed axis preserves every frequency and the
-    original padded propagation domain. Without a crop, return the full plane.
+    original padded propagation domain. Depths must be on the spectrum's device.
     """
 
-    if depths.ndim == 0:
-        depths = depths.unsqueeze(0)
-
-    depths = depths.to(device=spectrum.device, dtype=torch.float32).reshape(-1, 1, 1)
+    depths = depths[:, None, None]
 
     # Each requested depth gets its own transfer function, but the cached
     # hologram spectrum is shared across the whole batch.
     propagated_spectrum = spectrum.unsqueeze(0) * torch.exp(unit_kernel.unsqueeze(0) * depths)
-
-    if crop_region is None:
-        return torch.abs(torch.fft.ifft2(propagated_spectrum))
 
     field = torch.fft.ifft(propagated_spectrum, dim=-1, norm="backward")
     field = field[..., crop_region.left:crop_region.right]

@@ -4,7 +4,6 @@ torch = pytest.importorskip("torch")
 
 from holorefocus.preprocessing import (
     apply_apodization,
-    crop_to_region,
     next_power_of_two,
     pad_hologram,
 )
@@ -24,6 +23,13 @@ def test_hann_apodization_tapers_edges():
     assert windowed[4, 4] > windowed[0, 4]
 
 
+def test_apodization_has_one_explicit_disabled_setting():
+    image = torch.ones((8, 8), dtype=torch.float32)
+    assert torch.equal(apply_apodization(image, None), image)
+    with pytest.raises(ValueError, match="apodization"):
+        apply_apodization(image, "none")
+
+
 def test_padding_returns_crop_that_restores_original_image():
     image = torch.arange(16, dtype=torch.float32).reshape(4, 4)
     padded, crop_region = pad_hologram(
@@ -34,7 +40,7 @@ def test_padding_returns_crop_that_restores_original_image():
         use_next_power_of_two=False,
     )
 
-    restored = crop_to_region(padded, crop_region)
+    restored = padded[crop_region.top:crop_region.bottom, crop_region.left:crop_region.right]
 
     assert padded.shape == (8, 8)
     assert torch.equal(restored, image)

@@ -16,6 +16,7 @@ if __name__ == "__main__":
     projection_steps = 20
     projection_batch_size = 1
 
+    # Construction prepares the spectrum and kernel for reuse.
     hologram = Hologram(
         image,
         wavelength=wavelength,

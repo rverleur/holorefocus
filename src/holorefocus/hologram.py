@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 import math
-from numbers import Real
+from numbers import Integral, Real
 
 import numpy as np
 import torch
@@ -54,24 +54,23 @@ def _numpy_float32(value, name: str) -> np.ndarray:
 class Hologram:
     """Represent a hologram and cache the tensors required for refocusing.
 
-    The class owns the normalized hologram, the padded FFT-domain spectrum, and
-    the Rayleigh-Sommerfeld unit kernel. Utilities that are not truly stateful,
-    such as padding or min-projection logic, live in dedicated helper modules.
+    Construction prepares the spectrum and Rayleigh-Sommerfeld unit kernel.
+    Refocusing and projection return results without retaining them in the engine.
     """
 
     def __init__(
         self,
         image: ImageInput,
+        *,
         wavelength: float,
         pixel_pitch: float,
         background: ImageInput | None = None,
-        depth: DepthInput = 0.0,
         padding_factor: float = 1.0,
         use_next_power_of_two: bool = True,
         apodization: str | None = "hann",
         padding_mode: str = "replicate",
         padding_value: float = 0.0,
-        device: str | torch.device | None = None,
+        device: str | torch.device = "auto",
     ) -> None:
         self.wavelength = _finite_scalar(wavelength, "wavelength", positive=True)
         self.pixel_pitch = _finite_scalar(pixel_pitch, "pixel_pitch", positive=True)
@@ -89,13 +88,11 @@ class Hologram:
         if background is not None:
             background = self._coerce_image(background, "background")
 
-        # Keep the normalized image separate from the apodized image so the
-        # preprocessing path is easy to inspect and debug.
-        self.raw_hologram = normalize_hologram(image, background)
-        self.windowed_hologram = apply_apodization(self.raw_hologram, self.apodization)
-
-        self.padded_hologram, self.crop_region = pad_hologram(
-            self.windowed_hologram,
+        self._original_shape = tuple(image.shape)
+        normalized = normalize_hologram(image, background)
+        windowed = apply_apodization(normalized, self.apodization)
+        padded, self.crop_region = pad_hologram(
+            windowed,
             self.padding_factor,
             mode=self.padding_mode,
             constant_value=self.padding_value,
@@ -104,18 +101,13 @@ class Hologram:
 
         # Cache the Fourier-domain representation once so later refocus calls
         # only need a per-depth transfer function and inverse FFT.
-        self.spectrum = torch.fft.fft2(self.padded_hologram)
+        self.spectrum = torch.fft.fft2(padded)
         self.unit_kernel = build_rayleigh_sommerfeld_kernel(
-            self.padded_hologram.shape,
+            padded.shape,
             wavelength=self.wavelength,
             pixel_pitch=self.pixel_pitch,
             device=self.device,
         )
-
-        self.refocused_hologram = self.raw_hologram
-        self.minimum_projection = None
-        # Coerce only once, including when the caller supplies a generator.
-        self.refocus(depth)
 
     def _coerce_image(self, value: ImageInput, name: str) -> torch.Tensor:
         if torch.is_tensor(value):
@@ -132,10 +124,10 @@ class Hologram:
         return torch.from_numpy(array).to(device=self.device)
 
     @staticmethod
-    def _select_device(device: str | torch.device | None) -> torch.device:
+    def _select_device(device: str | torch.device) -> torch.device:
         """Choose an execution device, preferring explicit input first."""
 
-        if device is not None and device not in ("auto", "gpu"):
+        if device not in ("auto", "gpu"):
             return torch.device(device)
         if torch.cuda.is_available():
             return torch.device("cuda")
@@ -145,8 +137,8 @@ class Hologram:
             raise RuntimeError("No CUDA or MPS GPU is available; use device='cpu' or 'auto'")
         return torch.device("cpu")
 
-    def _coerce_depths(self, depth: DepthInput) -> torch.Tensor:
-        """Convert depth input to a 1D float tensor on the active device."""
+    def _coerce_depths(self, depth: DepthInput) -> tuple[torch.Tensor, bool]:
+        """Return prepared 1-D depths and whether the input was a scalar."""
 
         if isinstance(depth, Real):
             value = _finite_scalar(depth, "depth")
@@ -154,90 +146,93 @@ class Hologram:
                 raise ValueError("depth must be finite in float32")
             # Validate ordinary scalar calls on the host, without introducing
             # a GPU-to-CPU synchronization on the performance-critical path.
-            return torch.tensor([value], device=self.device, dtype=torch.float32)
+            return torch.tensor([value], device=self.device, dtype=torch.float32), True
         if torch.is_tensor(depth):
             if depth.is_complex():
                 raise ValueError("depth must contain real numeric values")
+            if depth.ndim > 1:
+                raise ValueError("depth must be a scalar or a one-dimensional sequence")
             depths = depth.to(dtype=torch.float32).reshape(-1)
             if depths.numel() == 0:
                 raise ValueError("depth input must contain at least one value")
             if not bool(torch.isfinite(depths).all()):
                 raise ValueError("depth must be finite in float32")
-            return depths.to(device=self.device)
+            return depths.to(device=self.device), depth.ndim == 0
         if not isinstance(depth, np.ndarray) and not np.isscalar(depth):
             try:
                 depth = list(depth)
             except TypeError as error:
                 raise ValueError("depth must be a scalar or an iterable of real numbers") from error
-        array = _numpy_float32(depth, "depth").reshape(-1)
+        array = _numpy_float32(depth, "depth")
+        if array.ndim > 1:
+            raise ValueError("depth must be a scalar or a one-dimensional sequence")
         if array.size == 0:
             raise ValueError("depth input must contain at least one value")
         if not np.isfinite(array).all():
             raise ValueError("depth must be finite in float32")
-        return torch.from_numpy(array).to(device=self.device)
+        return torch.from_numpy(array.reshape(-1)).to(device=self.device), array.ndim == 0
 
     @property
     def original_shape(self) -> tuple[int, int]:
         """Return the shape of the normalized, unpadded hologram."""
 
-        return tuple(self.raw_hologram.shape)
+        return self._original_shape
 
     @property
     def padded_shape(self) -> tuple[int, int]:
         """Return the shape of the padded hologram used for FFT propagation."""
 
-        return tuple(self.padded_hologram.shape)
+        return tuple(self.spectrum.shape)
 
     def refocus(self, depth: DepthInput, *, output: str = "tensor") -> torch.Tensor | np.ndarray:
         """Refocus at depths in metres, returning float32 amplitudes.
 
-        One depth returns ``(H, W)``; multiple depths return ``(D, H, W)``.
+        A scalar returns ``(H, W)``; a sequence returns ``(D, H, W)``, including
+        a one-element sequence. Higher-dimensional depth arrays are rejected.
         The default Tensor stays on ``self.device``. ``output="numpy"`` detaches
-        and transfers the result to the host. Earlier results remain valid
-        after later calls; a CPU NumPy result shares storage with the latest
-        ``refocused_hologram`` Tensor.
+        and transfers the result to the host. Results remain valid after later
+        calls and are not retained by this object.
         """
 
         if output not in ("tensor", "numpy"):
             raise ValueError("output must be 'tensor' or 'numpy'")
 
-        self.current_depths = self._coerce_depths(depth)
+        depths, scalar = self._coerce_depths(depth)
         refocused_cropped = refocus_stack(
-            self.spectrum, self.unit_kernel, self.current_depths,
+            self.spectrum, self.unit_kernel, depths,
             crop_region=self.crop_region,
         )
 
-        if self.current_depths.numel() == 1:
-            self.refocused_hologram = refocused_cropped[0]
-        else:
-            self.refocused_hologram = refocused_cropped
-
-        if output == "numpy":
-            return self.refocused_hologram.detach().cpu().numpy()
-        return self.refocused_hologram
+        result = refocused_cropped[0] if scalar else refocused_cropped
+        return result.detach().cpu().numpy() if output == "numpy" else result
 
     def minimum_amplitude_projection(
         self,
         min_depth: float,
         max_depth: float,
         *,
-        steps: int = 1000,
-        batch_size: int = 10,
-        output: str = "numpy",
+        steps: int,
+        batch_size: int = 1,
+        output: str = "tensor",
     ) -> np.ndarray | torch.Tensor:
         """Return ``(H, W, 2)`` minimum amplitude and its depth in metres.
 
         Channel 0 contains amplitudes and channel 1 their depths. Equal minima
-        retain the first depth. The default returns a host NumPy array;
-        ``output="tensor"`` retains the result on the execution device.
+        retain the first depth. The default Tensor stays on the execution
+        device; ``output="numpy"`` detaches and returns a host array.
         """
 
         min_depth = _finite_scalar(min_depth, "min_depth")
         max_depth = _finite_scalar(max_depth, "max_depth")
         if max(abs(min_depth), abs(max_depth)) > _FLOAT32_MAX:
             raise ValueError("projection depths must be finite in float32")
+        for name, value in (("steps", steps), ("batch_size", batch_size)):
+            if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if output not in ("tensor", "numpy"):
+            raise ValueError("output must be 'tensor' or 'numpy'")
 
-        self.minimum_projection = compute_minimum_amplitude_projection(
+        result = compute_minimum_amplitude_projection(
             self.spectrum,
             self.unit_kernel,
             self.crop_region,
@@ -245,6 +240,5 @@ class Hologram:
             max_depth,
             steps=steps,
             batch_size=batch_size,
-            output=output,
         )
-        return self.minimum_projection
+        return result.detach().cpu().numpy() if output == "numpy" else result

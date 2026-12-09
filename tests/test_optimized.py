@@ -7,7 +7,6 @@ import pytest
 import torch
 
 from holorefocus import Hologram
-from holorefocus.preprocessing import crop_to_region
 from holorefocus.propagation import refocus_stack
 
 
@@ -15,11 +14,11 @@ from holorefocus.propagation import refocus_stack
 def device(request):
     if request.param == "cpu":
         return torch.device("cpu")
-    selected = Hologram._select_device(None)
+    if os.environ.get("HOLOREFOCUS_TEST_GPU") != "1":
+        pytest.skip("Set HOLOREFOCUS_TEST_GPU=1 for hardware parity checks")
+    selected = Hologram._select_device("auto")
     if selected.type == "cpu":
-        if os.environ.get("HOLOREFOCUS_TEST_GPU") == "1":
-            pytest.fail("A supported GPU is required for this run")
-        pytest.skip("No supported PyTorch GPU")
+        pytest.fail("A supported GPU is required for this run")
     return selected
 
 
@@ -35,7 +34,8 @@ def full_reference(hologram, depths):
     field = torch.fft.ifft2(
         hologram.spectrum.unsqueeze(0) * torch.exp(hologram.unit_kernel.unsqueeze(0) * depths)
     ).abs()
-    return crop_to_region(field, hologram.crop_region)
+    region = hologram.crop_region
+    return field[..., region.top:region.bottom, region.left:region.right]
 
 
 @pytest.mark.parametrize("shape,padding,power_of_two", [
@@ -68,16 +68,18 @@ def test_projection_matches_full_transform_and_depth_selection(device, batch_siz
     depths = torch.linspace(0.0, 0.0078125, 5, device=device, dtype=torch.float32)
     amplitude, indices = full_reference(h, depths).min(dim=0)
     actual = h.minimum_amplitude_projection(0.0, 0.0078125, steps=5, batch_size=batch_size)
-    np.testing.assert_allclose(actual[..., 0], amplitude.cpu().numpy(), rtol=1e-4, atol=2e-6)
-    np.testing.assert_array_equal(actual[..., 1], depths[indices].cpu().numpy())
+    torch.testing.assert_close(actual[..., 0], amplitude, rtol=1e-4, atol=2e-6)
+    torch.testing.assert_close(actual[..., 1], depths[indices], rtol=0, atol=0)
 
 
-def test_full_plane_helper_retains_its_original_contract(device):
+def test_prepared_stack_helper_requires_a_crop(device):
     h = make_hologram(device)
     depth = torch.tensor([0.005], dtype=torch.float32, device=device)
-    full = refocus_stack(h.spectrum, h.unit_kernel, depth)
-    assert full.shape == (1, *h.padded_shape)
-    torch.testing.assert_close(crop_to_region(full, h.crop_region), full_reference(h, depth))
+    with pytest.raises(TypeError):
+        refocus_stack(h.spectrum, h.unit_kernel, depth)
+    cropped = refocus_stack(h.spectrum, h.unit_kernel, depth, crop_region=h.crop_region)
+    assert cropped.shape == (1, *h.original_shape)
+    torch.testing.assert_close(cropped, full_reference(h, depth), rtol=1e-4, atol=2e-6)
 
 
 def test_global_default_dtype_does_not_change_single_precision_engine(device):

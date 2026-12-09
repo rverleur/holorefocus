@@ -117,7 +117,7 @@ def validate(
         raise ValueError("projection_steps must be positive")
     if not np.isfinite([normalized_rmse_limit, max_absolute_error_limit]).all() or min(normalized_rmse_limit, max_absolute_error_limit) < 0:
         raise ValueError("Validation limits must be finite and nonnegative")
-    output_path = Path(output_path or ROOT / "benchmarks/results/validation.json").resolve()
+    output_path = Path(output_path or ROOT / "benchmarks/results/api_cleanup/validation.json").resolve()
     report = {
         "status": "running", "started_utc": datetime.now(timezone.utc).isoformat(),
         "config": asdict(config), "depths_m": list(depths), "projection_steps": projection_steps,
@@ -175,7 +175,7 @@ def validate(
 
 if __name__ == "__main__":
     config = BenchmarkConfig()
-    output_path = ROOT / "benchmarks/results/validation.json"
+    output_path = ROOT / "benchmarks/results/api_cleanup/validation.json"
     depths = (0.005, 0.010, 0.015)
     projection_steps = 10
     validate(config, output_path, depths=depths, projection_steps=projection_steps)

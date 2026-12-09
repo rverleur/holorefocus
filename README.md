@@ -4,7 +4,7 @@ Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation ke
 
 The optimized inverse transform runs x first, crops that spatial axis, then transforms and crops y. It preserves the full propagation padding and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-For the 5000×4000 benchmark on Apple M4 Max, refocusing with NumPy output averaged **61.0 ms**, down from **100.9 ms**; ten-depth projections were **2.06× faster**. See [the measurements and validation](benchmarks/README.md) for the 30-trial protocol and raw results.
+Recorded 5000×4000 measurements on Apple M4 Max averaged **61.0 ms** for refocusing with NumPy output, down from **100.9 ms**; ten-depth projections were **2.06× faster**. These are refocus/projection measurements, not current constructor preparation timings. See [the recorded source, protocol, and validation](benchmarks/README.md).
 
 ## Install
 
@@ -33,7 +33,7 @@ amplitude = holo.refocus(0.010)                    # Tensor on holo.device
 host_image = holo.refocus(0.010, output="numpy")   # NumPy array, includes readback
 stack = holo.refocus([0.005, 0.010, 0.015])         # Tensor: (3, height, width)
 projection = holo.minimum_amplitude_projection(
-    0.005, 0.015, steps=20, batch_size=1,
+    0.005, 0.015, steps=20, output="numpy",
 )                                                # NumPy: (height, width, 2)
 ```
 
@@ -43,23 +43,23 @@ Inputs may be NumPy arrays or PyTorch tensors. Images must be real, nonempty, tw
 
 ## Devices and outputs
 
-- `device=None` or `"auto"` selects CUDA, then Apple MPS, then CPU.
+- `device="auto"` (the default) selects CUDA, then Apple MPS, then CPU.
 - `device="gpu"` selects CUDA or MPS and raises an error if neither is available.
 - Explicit `"cpu"`, `"cuda"`, `"cuda:0"`, `"mps"`, or equivalent `torch.device` values select that device.
 
-`refocus(depth, output="tensor")` accepts a finite scalar, array, tensor, or iterable such as a generator. One depth returns `(height, width)`; multiple depths return `(depth_count, height, width)`. Tensor output remains on the selected device. `output="numpy"` returns a host float32 array.
+`refocus(depth, output="tensor")` accepts finite scalar depths or a one-dimensional array, tensor, or iterable such as a generator. A scalar, including a zero-dimensional NumPy array or tensor, returns `(height, width)`. A sequence returns `(depth_count, height, width)`, including `(1, height, width)` for `[depth]`. Higher-dimensional depth inputs are rejected. Tensor output remains on the selected device; `output="numpy"` returns a host float32 array.
 
-Earlier results remain valid after later calls. On CPU, NumPy refocus output shares storage with the corresponding cached `refocused_hologram` tensor, so mutations are visible through both. Tensor results retain autograd for tensor inputs; NumPy output detaches from autograd.
+Returned results remain valid after later calls. Tensor results retain autograd for tensor inputs; NumPy output detaches from autograd.
 
-`minimum_amplitude_projection(min_depth, max_depth, *, steps=1000, batch_size=10, output="numpy")` returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in metres. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. Use `output="tensor"` to keep the result on the selected device.
+`minimum_amplitude_projection(min_depth, max_depth, *, steps, batch_size=1, output="tensor")` requires an explicit number of steps and returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in metres. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. The default tensor stays on the selected device; use `output="numpy"` for a host array.
 
-For large images, start with projection `batch_size=1`. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
+For large images, keep projection `batch_size=1` initially. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
 
 For inference with gradient-enabled input tensors, wrap construction and calls in `torch.no_grad()` to avoid retaining autograd graphs across batches.
 
 ## Constructor options
 
-Existing positional constructor arguments remain supported; keywords make optical settings easier to read.
+`Hologram(image, *, wavelength, pixel_pitch, ...)` accepts only `image` positionally. Construction prepares the spectrum and kernel; call `refocus` or `minimum_amplitude_projection` to calculate a result.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
@@ -67,19 +67,16 @@ Existing positional constructor arguments remain supported; keywords make optica
 | `wavelength` | Required | Positive wavelength in metres. |
 | `pixel_pitch` | Required | Positive pixel spacing in metres. |
 | `background` | `None` | Normalization frame, image-shaped or `(1, 1)`. |
-| `depth` | `0.0` | Initial depth or depths to refocus during construction. |
 | `padding_factor` | `1.0` | Nonnegative symmetric margin: `int(factor * dimension)` on each side. |
 | `use_next_power_of_two` | `True` | Extend the padded bottom/right edges to power-of-two dimensions. |
-| `apodization` | `"hann"` | Hann taper; `None` or `"none"` disables it. |
+| `apodization` | `"hann"` | Hann taper; `None` disables it. |
 | `padding_mode` | `"replicate"` | `"constant"`, `"replicate"`, `"reflect"`, or `"circular"`. |
 | `padding_value` | `0.0` | Value used for constant padding. |
-| `device` | `None` | Device selection described above. |
+| `device` | `"auto"` | Device selection described above. |
 
 Hann apodization precedes padding; it does not replace the propagation margin. Reflect and circular padding follow PyTorch's size restrictions. Changing optical or preprocessing settings requires constructing a new `Hologram`.
 
-Inspect `device`, `original_shape`, `padded_shape`, and `crop_region` for device/layout metadata. `current_depths` records the latest refocus depths. Constructor settings are also available as attributes: `wavelength`, `pixel_pitch`, `padding_factor`, `apodization`, `padding_mode`, and `padding_value`.
-
-The preparation tensors are `raw_hologram`, `windowed_hologram`, `padded_hologram`, `spectrum`, and `unit_kernel`; treat cached state as read-only. `refocused_hologram` and `minimum_projection` expose the latest corresponding results.
+Inspect `device`, `original_shape`, `padded_shape`, and `crop_region` for device/layout metadata. Constructor settings are available as attributes: `wavelength`, `pixel_pitch`, `padding_factor`, `apodization`, `padding_mode`, and `padding_value`. Treat the cached `spectrum` and `unit_kernel` tensors as read-only.
 
 ## Development and measurements
 

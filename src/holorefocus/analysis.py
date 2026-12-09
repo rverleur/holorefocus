@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
 import torch
 
 from .preprocessing import CropRegion
@@ -17,27 +15,16 @@ def compute_minimum_amplitude_projection(
     min_depth: float,
     max_depth: float,
     *,
-    steps: int = 1000,
-    batch_size: int = 10,
-    output: str = "numpy",
-):
-    """Compute the minimum-amplitude projection and matching depth map.
+    steps: int,
+    batch_size: int,
+) -> torch.Tensor:
+    """Compute a projection tensor from validated bounds and batch settings.
 
     The return value has shape ``(H, W, 2)``. Channel ``[..., 0]`` stores the
     minimum amplitude seen across the requested depth range and channel
     ``[..., 1]`` stores the depth where that minimum occurred.
-    ``output="tensor"`` retains the result on the spectrum's device; the
-    default returns a host NumPy array. Equal minima keep the first depth.
+    The result stays on the spectrum's device. Equal minima keep the first depth.
     """
-
-    if steps < 1:
-        raise ValueError("steps must be at least 1")
-    if batch_size < 1:
-        raise ValueError("batch_size must be at least 1")
-    if output not in {"numpy", "tensor"}:
-        raise ValueError("output must be 'numpy' or 'tensor'")
-    if not math.isfinite(min_depth) or not math.isfinite(max_depth):
-        raise ValueError("projection depths must be finite")
 
     device = spectrum.device
     depths = torch.linspace(min_depth, max_depth, steps, device=device, dtype=torch.float32)
@@ -68,5 +55,4 @@ def compute_minimum_amplitude_projection(
         min_values = torch.where(update_mask, batch_min_values, min_values)
         min_depths = torch.where(update_mask, batch_min_depths, min_depths)
 
-    result = torch.stack((min_values, min_depths), dim=-1)
-    return result if output == "tensor" else result.detach().cpu().numpy()
+    return torch.stack((min_values, min_depths), dim=-1)
