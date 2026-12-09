@@ -8,9 +8,13 @@ name = "_rust"
 crate-type = ["cdylib"]
 path = "rust/src/lib.rs"
 
+[features]
+default = ["python"]
+python = ["dep:numpy", "dep:pyo3"]
+
 [dependencies]
-numpy = "0.30"
-pyo3 = { version = "0.30", features = ["extension-module"] }
+numpy = { version = "0.30", optional = true }
+pyo3 = { version = "0.30", features = ["extension-module"], optional = true }
 rayon = "1.12"
 rustfft = "6.4.1"
 wgpu = { version = "31", default-features = false, features = ["std", "wgsl", "metal", "vulkan", "dx12"] }

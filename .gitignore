@@ -12,3 +12,7 @@ dist/
 build/
 *.egg-info/
 target/
+matlab/build/
+*.mexmaca64
+*.mexa64
+*.mexw64

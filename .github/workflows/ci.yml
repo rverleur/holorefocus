@@ -27,3 +27,6 @@ jobs:
 
       - name: Run test suite
         run: uv run --locked --extra test --python "${{ matrix.python-version }}" pytest -q
+
+      - name: Test standalone Rust C interface without Python
+        run: cargo test --locked --no-default-features --lib
