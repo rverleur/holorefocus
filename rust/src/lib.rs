@@ -757,6 +757,13 @@ impl RefocusCore {
             .map_err(PyRuntimeError::new_err)?;
         Ok(GpuArray { output })
     }
+
+    fn profile_gpu(&mut self, py: Python<'_>, depth: f32) -> PyResult<Vec<(String, f64)>> {
+        let engine = self.gpu.as_mut().ok_or_else(|| {
+            PyRuntimeError::new_err("select device='gpu' before profiling GPU stages")
+        })?;
+        py.detach(|| engine.profile(depth)).map_err(PyRuntimeError::new_err)
+    }
     #[getter]
     fn raw_hologram<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray2<f32>>> {
         array2(

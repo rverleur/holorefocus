@@ -115,6 +115,7 @@ fn dispatch_1d(length: u32, max_groups: u32) -> (u32, u32, u32) {
 }
 
 struct Dispatch {
+    label: String,
     pipeline: wgpu::ComputePipeline,
     bindings: wgpu::BindGroup,
     groups: (u32, u32, u32),
@@ -281,6 +282,7 @@ impl GpuEngine {
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("holorefocus GPU"),
             required_limits: limits,
+            required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
             ..Default::default()
         }))
         .map_err(|e| format!("could not create GPU device: {e}"))?;
@@ -328,6 +330,7 @@ impl GpuEngine {
             wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         );
         let phase_dispatch = Dispatch {
+            label: "transfer".into(),
             bindings: bind(
                 &device,
                 &phase_pipeline,
@@ -355,6 +358,7 @@ impl GpuEngine {
             &r2,
             height,
             width,
+            "axis_y",
             &mut current,
             &mut fft_dispatches,
         );
@@ -365,6 +369,7 @@ impl GpuEngine {
             wgpu::BufferUsages::UNIFORM,
         );
         fft_dispatches.push(Dispatch {
+            label: "transpose".into(),
             bindings: bind(
                 &device,
                 &transpose_pipeline,
@@ -382,6 +387,7 @@ impl GpuEngine {
             &r2,
             width,
             height,
+            "axis_x",
             &mut current,
             &mut fft_dispatches,
         );
@@ -435,6 +441,7 @@ impl GpuEngine {
         r2: &wgpu::ComputePipeline,
         length: usize,
         rows: usize,
+        axis_label: &str,
         current: &mut usize,
         dispatches: &mut Vec<Dispatch>,
     ) {
@@ -455,6 +462,7 @@ impl GpuEngine {
                 wgpu::BufferUsages::UNIFORM,
             );
             dispatches.push(Dispatch {
+                label: format!("{axis_label}_radix{radix}_stride{stride}"),
                 pipeline: pipeline.clone(),
                 bindings: bind(
                     device,
@@ -483,6 +491,120 @@ impl GpuEngine {
     }
     pub fn backend(&self) -> &str {
         &self.backend_name
+    }
+
+    /// Diagnostic timings use one timestamped pass per dispatch. The normal
+    /// refocus path remains a single pass, so these include extra pass barriers.
+    pub fn profile(&mut self, depth: f32) -> GpuResult<Vec<(String, f64)>> {
+        if !self
+            .device
+            .features()
+            .contains(wgpu::Features::TIMESTAMP_QUERY)
+        {
+            return Err("this GPU adapter does not support timestamp queries".into());
+        }
+        if !depth.is_finite() || !(self.max_coefficient * depth).is_finite() {
+            return Err("GPU refocus depth must produce a finite float32 phase".into());
+        }
+        self.queue
+            .write_buffer(&self.phase_params, 0, bytemuck::bytes_of(&depth));
+        let output = storage(
+            &self.device,
+            "profile crop",
+            (self.output_shape.0 * self.output_shape.1 * 4) as u64,
+            wgpu::BufferUsages::empty(),
+        );
+        let crop = Dispatch {
+            label: "crop".into(),
+            pipeline: self.crop_pipeline.clone(),
+            bindings: bind(
+                &self.device,
+                &self.crop_pipeline,
+                "profile crop bindings",
+                &[&self.crop_input, &output, &self.crop_params],
+            ),
+            groups: self.crop_groups,
+        };
+        let dispatches: Vec<&Dispatch> = std::iter::once(&self.phase_dispatch)
+            .chain(self.fft_dispatches.iter())
+            .chain(std::iter::once(&crop))
+            .collect();
+        let query_count = dispatches.len() as u32 * 2;
+        let queries = self.device.create_query_set(&wgpu::QuerySetDescriptor {
+            label: Some("refocus stage timestamps"),
+            ty: wgpu::QueryType::Timestamp,
+            count: query_count,
+        });
+        let byte_count = query_count as u64 * 8;
+        let resolved = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("resolved stage timestamps"),
+            size: byte_count,
+            usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("stage timestamp readback"),
+            size: byte_count,
+            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("profile refocus stages"),
+            });
+        for (index, dispatch) in dispatches.iter().enumerate() {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some(&dispatch.label),
+                timestamp_writes: Some(wgpu::ComputePassTimestampWrites {
+                    query_set: &queries,
+                    beginning_of_pass_write_index: Some(index as u32 * 2),
+                    end_of_pass_write_index: Some(index as u32 * 2 + 1),
+                }),
+            });
+            dispatch.encode(&mut pass);
+        }
+        encoder.resolve_query_set(&queries, 0..query_count, &resolved, 0);
+        encoder.copy_buffer_to_buffer(&resolved, 0, &staging, 0, byte_count);
+        let submission = self
+            .queue
+            .submit([encoder.finish()])
+            .ok_or("GPU profile submission failed")?;
+        let (sender, receiver) = mpsc::sync_channel(1);
+        staging
+            .slice(..)
+            .map_async(wgpu::MapMode::Read, move |result| {
+                let _ = sender.send(result);
+            });
+        self.device
+            .poll(wgpu::PollType::Wait {
+                submission_index: Some(submission),
+                timeout: None,
+            })
+            .map_err(|e| e.to_string())?;
+        receiver
+            .recv()
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+        let mapped = staging
+            .slice(..)
+            .get_mapped_range()
+            .map_err(|e| e.to_string())?;
+        let ticks: &[u64] = bytemuck::cast_slice(&mapped);
+        let seconds_per_tick = self.queue.get_timestamp_period() as f64 * 1e-9;
+        let result = dispatches
+            .iter()
+            .enumerate()
+            .map(|(i, dispatch)| {
+                (
+                    dispatch.label.clone(),
+                    ticks[2 * i + 1].saturating_sub(ticks[2 * i]) as f64 * seconds_per_tick,
+                )
+            })
+            .collect();
+        drop(mapped);
+        staging.unmap();
+        Ok(result)
     }
 
     pub fn refocus(&mut self, depth: f32) -> GpuResult<GpuOutput> {

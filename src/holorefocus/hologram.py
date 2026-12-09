@@ -141,6 +141,18 @@ class Hologram:
         self.refocused_hologram = self._core.refocus_gpu(float(depths[0]))
         return self.refocused_hologram
 
+    def profile_gpu(self, depth: Any) -> dict[str, float]:
+        """Return diagnostic GPU stage durations in seconds using timestamps.
+
+        Profiling uses separate timestamped passes and does not replace the
+        synchronized public-call benchmark. Hardware timestamp support is
+        required.
+        """
+        depths = self._coerce_depths(depth)
+        if depths.size != 1:
+            raise ValueError("profile_gpu takes one depth")
+        return dict(self._core.profile_gpu(float(depths[0])))
+
     def minimum_amplitude_projection(
         self,
         min_depth: float,
