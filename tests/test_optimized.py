@@ -1,0 +1,91 @@
+"""Numerical parity with the original complete padded inverse transform."""
+
+import os
+
+import numpy as np
+import pytest
+import torch
+
+from holorefocus import Hologram
+from holorefocus.preprocessing import crop_to_region
+from holorefocus.propagation import refocus_stack
+
+
+@pytest.fixture(params=["cpu", "gpu"])
+def device(request):
+    if request.param == "cpu":
+        return torch.device("cpu")
+    selected = Hologram._select_device(None)
+    if selected.type == "cpu":
+        if os.environ.get("HOLOREFOCUS_TEST_GPU") == "1":
+            pytest.fail("A supported GPU is required for this run")
+        pytest.skip("No supported PyTorch GPU")
+    return selected
+
+
+def make_hologram(device, shape=(11, 17), **options):
+    defaults = dict(wavelength=532e-9, pixel_pitch=1.07e-6, padding_factor=0.25)
+    defaults.update(options)
+    image = torch.from_numpy(np.random.default_rng(840).random(shape, dtype=np.float32))
+    return Hologram(image, device=device, **defaults)
+
+
+def full_reference(hologram, depths):
+    depths = torch.as_tensor(depths, dtype=torch.float32, device=hologram.device).reshape(-1, 1, 1)
+    field = torch.fft.ifft2(
+        hologram.spectrum.unsqueeze(0) * torch.exp(hologram.unit_kernel.unsqueeze(0) * depths)
+    ).abs()
+    return crop_to_region(field, hologram.crop_region)
+
+
+@pytest.mark.parametrize("shape,padding,power_of_two", [
+    ((7, 9), 0.25, True), ((11, 17), 0.5, True), ((12, 8), 0.0, False),
+    ((9, 7), 0.25, False), ((1, 8), 0.0, False), ((8, 1), 0.0, False),
+])
+def test_pruned_inverse_preserves_full_transform(device, shape, padding, power_of_two):
+    h = make_hologram(device, shape, padding_factor=padding, use_next_power_of_two=power_of_two)
+    depths = [0.0, 0.005, -0.015]
+    torch.testing.assert_close(h.refocus(depths), full_reference(h, depths), rtol=1e-4, atol=2e-6)
+    torch.testing.assert_close(h.refocus(depths[1]), full_reference(h, depths[1])[0], rtol=1e-4, atol=2e-6)
+
+
+@pytest.mark.parametrize("padding_mode", ["constant", "replicate", "reflect", "circular"])
+def test_pruning_preserves_padding_modes_and_background(device, padding_mode):
+    h = make_hologram(device, padding_mode=padding_mode, padding_value=0.25,
+                     background=torch.full((11, 17), 2.0), apodization=None)
+    torch.testing.assert_close(h.refocus(0.007), full_reference(h, 0.007)[0], rtol=1e-4, atol=2e-6)
+
+
+def test_pruning_preserves_signed_evanescent_propagation(device):
+    h = make_hologram(device, (8, 16), pixel_pitch=100e-9, padding_factor=0, apodization=None)
+    depths = [-2e-8, 0.0, 2e-8]
+    torch.testing.assert_close(h.refocus(depths), full_reference(h, depths), rtol=1e-4, atol=2e-6)
+
+
+@pytest.mark.parametrize("batch_size", [1, 3, 8])
+def test_projection_matches_full_transform_and_depth_selection(device, batch_size):
+    h = make_hologram(device, (7, 9))
+    depths = torch.linspace(0.0, 0.0078125, 5, device=device, dtype=torch.float32)
+    amplitude, indices = full_reference(h, depths).min(dim=0)
+    actual = h.minimum_amplitude_projection(0.0, 0.0078125, steps=5, batch_size=batch_size)
+    np.testing.assert_allclose(actual[..., 0], amplitude.cpu().numpy(), rtol=1e-4, atol=2e-6)
+    np.testing.assert_array_equal(actual[..., 1], depths[indices].cpu().numpy())
+
+
+def test_full_plane_helper_retains_its_original_contract(device):
+    h = make_hologram(device)
+    depth = torch.tensor([0.005], dtype=torch.float32, device=device)
+    full = refocus_stack(h.spectrum, h.unit_kernel, depth)
+    assert full.shape == (1, *h.padded_shape)
+    torch.testing.assert_close(crop_to_region(full, h.crop_region), full_reference(h, depth))
+
+
+def test_global_default_dtype_does_not_change_single_precision_engine(device):
+    previous = torch.get_default_dtype()
+    try:
+        torch.set_default_dtype(torch.float64)
+        h = make_hologram(device)
+        assert h.spectrum.dtype == h.unit_kernel.dtype == torch.complex64
+        assert h.refocus(0.005).dtype == torch.float32
+    finally:
+        torch.set_default_dtype(previous)

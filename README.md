@@ -1,110 +1,89 @@
 # holorefocus
 
-`holorefocus` is a small Python package for refocusing digital holograms with a Rayleigh-Sommerfeld transfer kernel implemented in PyTorch. The importable Python package is `holorefocus`.
+Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation kernel and PyTorch on CPU or GPU. Create one `Hologram` and reuse its cached spectrum and propagation kernel across depths.
 
-The original project was a single script that mixed image preparation, diffraction math, analysis utilities, and an ad hoc example block in one file. This repository turns that into a package with a clear `src/` layout, tests, CI, and documentation.
+The optimized inverse transform runs x first, crops that spatial axis, then transforms and crops y. It preserves the full propagation padding and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-## What Changed
+## Install
 
-- The code now ships as an installable package instead of a single script.
-- Helper logic that does not belong inside the main class has been moved into focused modules.
-- Public function and module names now follow snake_case naming.
-- The preprocessing path now supports Hann-window apodization before padding to reduce edge ringing during propagation.
-- Minimum-amplitude projection is implemented as a reusable analysis function and called through the class.
-
-## Package Layout
-
-```text
-holorefocus/
-├── .github/workflows/ci.yml
-├── .python-version
-├── README.md
-├── pyproject.toml
-├── uv.lock
-├── src/holorefocus
-│   ├── __init__.py
-│   ├── analysis.py
-│   ├── hologram.py
-│   ├── preprocessing.py
-│   └── propagation.py
-└── tests
-    ├── test_hologram.py
-    └── test_preprocessing.py
-```
-
-## Installation
-
-From the repository root, use [uv](https://docs.astral.sh/uv/) to create or update the project environment and install the package in editable mode, including the test tools:
+From this checkout, with [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
 uv sync --locked --extra test
 ```
 
-The `.python-version` file pins the development interpreter to **Python 3.12.8**. uv reuses an installed matching interpreter or downloads it if needed. The package itself continues to support Python 3.10 and newer.
+Development uses **Python 3.12.8**, pinned in `.python-version`; uv reuses a matching installed interpreter or downloads it. Select `.venv/bin/python` in your IDE (`.venv/Scripts/python.exe` on Windows). Omit `--extra test` for runtime dependencies only.
 
-Dependencies are locked in `uv.lock`. The project sets `link-mode = "hardlink"` so compatible wheels share files with uv's global cache instead of creating independent copies in each environment when the cache and environment are on the same filesystem. Reuse depends on matching package versions and compatible wheels as well as the Python version. `uv cache dir` shows the cache location; this project does not use a local cache.
+The locked dependencies use uv's global cache with `link-mode = "hardlink"`. Matching package versions and compatible wheels share files when the environment and cache are on the same filesystem. `uv cache dir` shows the cache location. Use `uv sync --locked --offline --extra test` once the interpreter and dependencies are cached.
 
-In your IDE, select `.venv/bin/python` as the project interpreter (`.venv/Scripts/python.exe` on Windows). Environment activation is optional when using `uv run`.
+## Refocus an image
 
-For an offline sync after the required dependencies and interpreter have been cached:
-
-```bash
-uv sync --locked --offline --extra test
-```
-
-## Quick Start
+**Wavelength, pixel pitch, and all depths are in metres.** Supply positive, finite wavelength and pixel pitch values for your optical setup.
 
 ```python
-import torch
-
+import numpy as np
 from holorefocus import Hologram
 
-raw_hologram = torch.rand(1024, 1024)
+image = np.random.default_rng(0).random((256, 256), dtype=np.float32)
+holo = Hologram(image, wavelength=532e-9, pixel_pitch=1.07e-6, device="auto")
 
-holo = Hologram(
-    image=raw_hologram,
-    wavelength=532e-9,
-    pixel_pitch=1.07e-6,
-    padding_factor=1.0,
-    apodization="hann",
-)
-
-refocused = holo.refocus(0.01)
-depth_stack = holo.refocus([0.005, 0.010, 0.015])
-minimum_projection = holo.minimum_amplitude_projection(0.001, 0.050, steps=250)
+amplitude = holo.refocus(0.010)                    # Tensor on holo.device
+host_image = holo.refocus(0.010, output="numpy")   # NumPy array, includes readback
+stack = holo.refocus([0.005, 0.010, 0.015])         # Tensor: (3, height, width)
+projection = holo.minimum_amplitude_projection(
+    0.005, 0.015, steps=20, batch_size=1,
+)                                                # NumPy: (height, width, 2)
 ```
 
-## Design Notes
+See [examples/refocus.py](examples/refocus.py) for an IDE-ready script with configuration at the bottom.
 
-### Refocusing Pipeline
+Inputs may be NumPy arrays or PyTorch tensors. Images must be real, nonempty, two-dimensional arrays; inputs are converted to float32 on the selected device. An optional background must have the image's shape or shape `(1, 1)`. Background normalization clamps its denominator to float32 epsilon and clips negative normalized image values to zero.
 
-1. The input hologram is normalized by an optional background image.
-2. The normalized hologram is clamped to non-negative values.
-3. A 2D Hann window can be applied to taper the field near the boundaries.
-4. The image is padded to provide propagation margin and can optionally be expanded to the next power-of-two FFT size.
-5. The FFT of the padded hologram and the unit Rayleigh-Sommerfeld kernel are cached.
-6. Refocusing at one or more depths reuses those cached tensors.
+## Devices and outputs
 
-### Why Hann Windowing
+- `device=None` or `"auto"` selects CUDA, then Apple MPS, then CPU.
+- `device="gpu"` selects CUDA or MPS and raises an error if neither is available.
+- Explicit `"cpu"`, `"cuda"`, `"cuda:0"`, `"mps"`, or equivalent `torch.device` values select that device.
 
-The original script relied entirely on large padding to keep edge discontinuities from folding back into the propagated image. A Hann window does not replace padding, but it reduces the sharp transition at the image boundary so less high-frequency ringing is injected into the propagation step. The default package behavior keeps padding and adds Hann apodization on top.
+`refocus(depth, output="tensor")` accepts a finite scalar, array, tensor, or iterable such as a generator. One depth returns `(height, width)`; multiple depths return `(depth_count, height, width)`. Tensor output remains on the selected device. `output="numpy"` returns a host float32 array.
 
-By default the package still uses replicate padding for the geometric margin around the image. That keeps the padding behavior close to the original implementation while the Hann taper reduces the hard edge that would otherwise diffract back into the crop region.
+Earlier results remain valid after later calls. On CPU, NumPy refocus output shares storage with the corresponding cached `refocused_hologram` tensor, so mutations are visible through both. Tensor results retain autograd for tensor inputs; NumPy output detaches from autograd.
 
-### Public API
+`minimum_amplitude_projection(min_depth, max_depth, *, steps=1000, batch_size=10, output="numpy")` returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in metres. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. Use `output="tensor"` to keep the result on the selected device.
 
-- `Hologram`: Main stateful object for refocusing and projection analysis.
-- `Hologram.refocus(...)`: Refocus at one depth or a stack of depths.
-- `Hologram.minimum_amplitude_projection(...)`: Compute a min-amplitude projection and matching depth map.
+For large images, start with projection `batch_size=1`. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
 
-## Development
+## Constructor options
 
-Run tests with:
+Existing positional constructor arguments remain supported; keywords make optical settings easier to read.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `image` | Required | Real 2-D NumPy array or tensor. |
+| `wavelength` | Required | Positive wavelength in metres. |
+| `pixel_pitch` | Required | Positive pixel spacing in metres. |
+| `background` | `None` | Normalization frame, image-shaped or `(1, 1)`. |
+| `depth` | `0.0` | Initial depth or depths to refocus during construction. |
+| `padding_factor` | `1.0` | Nonnegative symmetric margin: `int(factor * dimension)` on each side. |
+| `use_next_power_of_two` | `True` | Extend the padded bottom/right edges to power-of-two dimensions. |
+| `apodization` | `"hann"` | Hann taper; `None` or `"none"` disables it. |
+| `padding_mode` | `"replicate"` | `"constant"`, `"replicate"`, `"reflect"`, or `"circular"`. |
+| `padding_value` | `0.0` | Value used for constant padding. |
+| `device` | `None` | Device selection described above. |
+
+Hann apodization precedes padding; it does not replace the propagation margin. Reflect and circular padding follow PyTorch's size restrictions. Changing optical or preprocessing settings requires constructing a new `Hologram`.
+
+Inspect `device`, `original_shape`, `padded_shape`, and `crop_region` for device/layout metadata. `current_depths` records the latest refocus depths. Constructor settings are also available as attributes: `wavelength`, `pixel_pitch`, `padding_factor`, `apodization`, `padding_mode`, and `padding_value`.
+
+The preparation tensors are `raw_hologram`, `windowed_hologram`, `padded_hologram`, `spectrum`, and `unit_kernel`; treat cached state as read-only. `refocused_hologram` and `minimum_projection` expose the latest corresponding results.
+
+## Development and measurements
 
 ```bash
 uv run --locked --extra test pytest -q
+uv build
 ```
 
-If PyTorch is not available in the active environment, the tests are written to skip cleanly rather than fail during collection.
+A standard pip wheel build is also supported: `python -m pip wheel . --no-deps -w dist`.
 
-Build the wheel and source distribution with `uv build`.
+GPU operations are asynchronous. Timings must wait for device completion, and must state whether host readback is included. The [benchmark protocol and results](benchmarks/README.md) separate initialization, warmups, completed GPU work, and host output; use that harness for comparisons.

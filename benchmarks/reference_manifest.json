@@ -1,0 +1,12 @@
+{
+  "commit": "acc0272252b207e1ed1d93f392e9afe05da6446c",
+  "source_directory": "src/holorefocus",
+  "snapshot_directory": "benchmarks/python_reference",
+  "sha256": {
+    "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+    "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+    "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+    "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+    "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+  }
+}
