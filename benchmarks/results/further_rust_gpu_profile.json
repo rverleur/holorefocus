@@ -1,0 +1,110 @@
+{
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "depth_m": 0.01,
+  "trials": 5,
+  "git": {
+    "commit": "57c7d1164024d3135919e78a82f4acf6b0c26ecb",
+    "working_tree_dirty": true
+  },
+  "gpu_info": {
+    "adapter_name": "Apple M4 Max",
+    "backend": "Metal",
+    "fft_strategy": "fused: first=x, transfer=separate, axis_y=local1024xregister16, axis_x=local1024xregister16",
+    "crop_strategy": "pruned: second_axis_rows=4000/16384"
+  },
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "strategy_environment": {
+    "HOLOREFOCUS_GPU_FFT": null,
+    "HOLOREFOCUS_GPU_CROP": null,
+    "HOLOREFOCUS_GPU_AXIS": null,
+    "HOLOREFOCUS_GPU_TRANSFER": null,
+    "HOLOREFOCUS_GPU_LOCAL": null,
+    "HOLOREFOCUS_GPU_READBACK": null,
+    "HOLOREFOCUS_GPU_PROJECTION": null
+  },
+  "method": "GPU timestamps in separate passes; diagnostic, not comparable to public-call wall timings",
+  "samples_seconds": [
+    {
+      "transfer": 0.011852875,
+      "axis_x_local1024_groups16": 0.039103459,
+      "axis_x_register16": 0.009834834,
+      "transpose_pruned": 0.002318417,
+      "axis_y_local1024_groups16": 0.009524792,
+      "axis_y_register16": 0.002441416,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011853833000000001,
+      "axis_x_local1024_groups16": 0.039037625,
+      "axis_x_register16": 0.009710291000000001,
+      "transpose_pruned": 0.0023177080000000004,
+      "axis_y_local1024_groups16": 0.009722042,
+      "axis_y_register16": 0.002367166,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011855375000000001,
+      "axis_x_local1024_groups16": 0.039010833,
+      "axis_x_register16": 0.009706334,
+      "transpose_pruned": 0.002411709,
+      "axis_y_local1024_groups16": 0.009556334000000001,
+      "axis_y_register16": 0.0023689170000000003,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011887291000000001,
+      "axis_x_local1024_groups16": 0.039097375000000004,
+      "axis_x_register16": 0.009707542000000001,
+      "transpose_pruned": 0.002311959,
+      "axis_y_local1024_groups16": 0.009476834,
+      "axis_y_register16": 0.002365208,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011882459000000001,
+      "axis_x_local1024_groups16": 0.038988416000000005,
+      "axis_x_register16": 0.009766833,
+      "transpose_pruned": 0.0023164170000000003,
+      "axis_y_local1024_groups16": 0.009492041000000001,
+      "axis_y_register16": 0.002434,
+      "crop": 0.0
+    }
+  ],
+  "mean_stage_seconds": {
+    "transfer": 0.0118663666,
+    "axis_x_local1024_groups16": 0.0390475416,
+    "axis_x_register16": 0.009745166800000002,
+    "transpose_pruned": 0.0023352420000000004,
+    "axis_y_local1024_groups16": 0.009554408600000001,
+    "axis_y_register16": 0.0023953414,
+    "crop": 0.0
+  },
+  "mean_sum_stage_seconds": 0.074944067,
+  "unresolved_stage_names": [
+    "crop"
+  ],
+  "timestamp_note": "A zero duration is unresolved by the timestamp counters, not evidence of zero work."
+}

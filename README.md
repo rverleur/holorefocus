@@ -2,7 +2,7 @@
 
 `holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API and CPU or optional portable GPU execution. It accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
 
-The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU/GPU comparisons. The latest direct 5000×4000 comparison averages **59.019 ms for optimized PyTorch** and **81.436 ms for optimized Rust** on the Apple M4 Max (30 synchronized trials; no host readback). MATLAB adapters also work: usable MATLAB single outputs average **64.569 ms through Python** and **89.386 ms through native Rust MEX**. The optimized PyTorch experiment lives in [benchmarks/python_optimized.py](benchmarks/python_optimized.py). See [the benchmark protocol and results](benchmarks/README.md) for the forwarding-MEX comparison, numerical validation, and earlier measurements.
+The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU/GPU comparisons. The latest direct 5000×4000 comparison averages **58.399 ms for optimized PyTorch**, **58.602 ms for optional native LibTorch**, and **76.949 ms for Rust/wgpu** on the Apple M4 Max (30 synchronized trials; no host readback). Host NumPy outputs average 58.929, 59.902, and 78.897 ms, respectively. Native LibTorch reuses PyTorch's native FFT implementation without a Python interpreter; moving those calls into C++ produces similar resident performance. See [the benchmark protocol and results](benchmarks/README.md) for measured strategies, MATLAB comparisons, numerical validation, and clearly labeled earlier results.
 
 Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The CPU engine uses RustFFT and Rayon. The GPU engine uses wgpu compute shaders through Metal, Vulkan, or DirectX 12. Both cache propagation state and reuse scratch buffers. Each returned image owns its data and remains valid after another refocus call.
 
@@ -25,6 +25,7 @@ holorefocus/
 │   └── gpu.rs
 ├── rust/include/holorefocus.h
 ├── matlab/
+├── native/torch_backend/
 ├── benchmarks/
 ├── src/holorefocus
 │   ├── __init__.py
@@ -114,11 +115,25 @@ The native backend selects a hardware adapter through Metal on macOS, Vulkan, or
 
 GPU execution requires power-of-two padded dimensions, as produced by the default `use_next_power_of_two=True`. Each complex FFT plane must fit the adapter's storage-buffer binding limit. The 5000×4000 benchmark pads to 16384×16384 and requires a 2 GiB complex-plane binding, several GiB of device memory, and CPU memory for preparation. Smaller or restricted adapters may require smaller images or the CPU backend.
 
-Preparation and the initial forward FFT run on the Rust CPU engine once, then the spectrum and kernel are uploaded. Every GPU refocus computes its transfer function, both inverse FFT axes, and cropped amplitude in GPU shaders. A float32 phase lookup table avoids relying on shader trigonometry for large arguments. `refocus_gpu` returns an independent resident image; `refocus` includes readback. GPU projections currently read back each depth and reduce minima on the CPU. The `threads` setting controls CPU preparation and reduction, not GPU workgroup counts.
+Preparation and the initial forward FFT run on the Rust CPU engine once, then the spectrum and kernel are uploaded. Every GPU refocus computes its transfer function, both inverse FFT axes, and cropped amplitude in GPU shaders. A float32 phase lookup table avoids relying on shader trigonometry for large arguments. `refocus_gpu` returns an independent resident image; `refocus` includes readback. GPU projections now retain minimum amplitude and its depth on the device, process one plane at a time, and download only the final `(height, width, 2)` result. Ties retain the first depth. The `threads` setting controls CPU work, not GPU workgroup counts.
 
-The optimized path fuses FFT stages in workgroup memory and registers. After the first inverse FFT axis, it retains only the spatial rows needed in the final crop before transposing and transforming the second axis. This preserves the original padded transform and normalization; it does not reduce the propagation margin. At the benchmark size, the second axis processes 5000 rows instead of 16384, and each FFT axis uses two global passes instead of seven. Larger transform lengths fall back to the global radix-4/2 implementation.
+The optimized path fuses FFT stages in workgroup memory and registers. After the first inverse FFT axis, it retains only spatial coordinates needed in the final crop before transposing and transforming the second axis. A cost estimate based on padded dimensions, retained coordinates, and FFT passes chooses the axis order; this is not runtime autotuning. At the benchmark size it chooses x first and processes 4000 second-axis transforms instead of the previous 5000 or unpruned 16384. Each FFT axis uses two global passes instead of seven. The padded transform and normalization remain unchanged. Larger transform lengths fall back to global radix-4/2 stages.
 
-For controlled comparisons, set `HOLOREFOCUS_GPU_FFT=global` or `fused` and `HOLOREFOCUS_GPU_CROP=full` or `pruned` before constructing a GPU object. Defaults are `fused` and `pruned`; `gpu_info` reports the actual strategy. `benchmarks/profile_gpu.py` records diagnostic hardware timestamps. It inserts separate compute passes and is not a substitute for synchronized public-call timing.
+Readback now reuses staging allocations, retaining at most two idle buffers per device pool. Regular refocus stacks and C-ABI callers copy mapped data into their destination buffers directly, removing an intermediate vector. Returned host and resident outputs still own independent data.
+
+For reproducible comparisons, set strategy variables before creating a GPU object:
+
+| Variable | Choices | Default |
+| --- | --- | --- |
+| `HOLOREFOCUS_GPU_AXIS` | `auto`, `x`, `y` | `auto` |
+| `HOLOREFOCUS_GPU_FFT` | `fused`, `global` | `fused` |
+| `HOLOREFOCUS_GPU_CROP` | `pruned`, `full` | `pruned` |
+| `HOLOREFOCUS_GPU_LOCAL` | `1024`, `512`, `256` | `1024` |
+| `HOLOREFOCUS_GPU_TRANSFER` | `separate`, `fused` | `separate` |
+| `HOLOREFOCUS_GPU_READBACK` | `reuse`, `fresh` | `reuse` |
+| `HOLOREFOCUS_GPU_PROJECTION` | `device`, `readback` | `device` |
+
+`gpu_info` reports the actual FFT/crop strategy. Fusing propagation multiplication into the first FFT load is experimental and applies only to supported fused transforms. It slowed the exploratory run to 99.048 ms versus 76.928 ms with a separate transfer pass, so the separate pass remains the default. FFT-stage fusion is still enabled. Readback and projection variables are consulted when those operations run. `benchmarks/profile_gpu.py` records diagnostic hardware timestamps in separate compute passes; use synchronized public-call timings for comparisons.
 
 ## Design Notes
 
@@ -161,6 +176,8 @@ Build the wheel and source distribution with `uv build`. Wheels contain a platfo
 
 GPU tests skip when no hardware adapter is available. To require and exercise GPU support explicitly, run `HOLOREFOCUS_TEST_GPU=1 uv run --locked --extra test pytest -q` with hardware access.
 
+The latest checks passed 231 Python tests with hardware GPU coverage, three standalone native C-ABI tests, 102 small LibTorch comparisons against frozen PyTorch, and MATLAB adapter checks. Benchmark validation runs separately from timing.
+
 ## Shared Native Core and MATLAB Adapters
 
 The computation now lives in a Python-independent Rust core. The Python extension is an optional default Cargo feature; `cargo build --release --no-default-features --target-dir target/native` builds a standalone library without Python, NumPy, or PyTorch linkage. The [versioned C interface](rust/include/holorefocus.h) exposes CPU/GPU creation, single-depth refocusing, output ownership, completion waits, readback, metadata, and destruction. The Python API and native MATLAB MEX adapter use the same numerical kernels.
@@ -194,10 +211,22 @@ On Windows, use `.venv/Scripts/python.exe` for `pyenv`. The native Rust MEX does
 
 Both adapters return ordinary MATLAB `single` arrays. Their optional `'resident'` mode waits for completed GPU computation without delivering a MATLAB `gpuArray`; it is a diagnostic timing mode. All steady-state FFT and propagation data use float32/complex64. Double-precision optical settings and phase-table construction occur during setup, outside repeated refocusing.
 
-Remaining performance opportunities that preserve the propagation model and padding settings include:
+### Optional Native LibTorch Backend
 
-- Keep projection minima and their depths on the GPU, downloading only the final projection instead of every refocused plane.
-- Copy mapped GPU readback into caller-owned output buffers without an intermediate vector, and offer explicit output reuse to reduce allocations.
-- Share immutable FFT plans, compiled GPU pipelines, and lookup tables across instances while keeping mutable workspaces separate.
+The [native LibTorch prototype](native/torch_backend/README.md) implements the optimized PyTorch algorithm in C++/ATen behind a separate [C ABI](native/torch_backend/holorefocus_torch.h). Its [NumPy/ctypes Session](native/torch_backend/ctypes_backend.py) and [MATLAB MEX](matlab/holorefocus_torch_mex.cpp) call the same engine. It retains a native LibTorch dependency, but neither embeds Python nor links `libtorch_python`. Full-size MATLAB GPU outputs average **64.480 ms**, compared with **63.765 ms through Python** and **80.350 ms through Rust MEX**. Native LibTorch matches the frozen PyTorch outputs exactly at three full-resolution depths, with Python `NotLoaded`.
+
+Build against the already-installed torch libraries with `.venv/bin/python native/torch_backend/build.py`, or call [build_torch_mex()](matlab/build_torch_mex.m) from MATLAB. `build_torch_mex(false)` reuses the native computation library. This build helper currently targets macOS CPU/MPS; the local LibTorch 2.15.0 build requires macOS 14 or newer. The ctypes library uses the installed torch distribution. The MATLAB builder prepares private copies under `matlab/build` linked to MATLAB's OpenMP runtime, avoiding a conflict found in the full-size test. It uses APFS clones where available and verifies installed torch/cache libraries remain unchanged. Rebuild after moving the torch installation or changing MATLAB releases; the build manifest records dependencies and hashes.
+
+```matlab
+addpath('matlab');
+build_torch_mex();
+h = holorefocus_torch_mex('create', single(image), struct('device', 'gpu'));
+cleanup = onCleanup(@() holorefocus_torch_mex('destroy', h));
+amplitude = holorefocus_torch_mex('refocus', h, 0.01);
+```
+
+This optional repository prototype exposes scalar refocusing and completed resident output. Background frames, stacks, projections, and other GPU backends are not exposed through it. The installed `holorefocus.Hologram` API continues to use Rust. LibTorch and Rust constructors prepare state without identical initial-render work across every binding; compare the warmed timings, not constructor observations.
+
+Remaining opportunities include sharing immutable FFT plans, compiled GPU pipelines, and lookup tables across instances, plus explicit reusable output buffers in the Python API. A dedicated external FFT backend such as VkFFT remains a separate experiment. The current implementations preserve the physical kernel, padding, and float32/complex64 precision.
 
 The Python or MATLAB wrapper primarily handles array exchange and ownership. FFT implementation, memory traffic, and GPU transfers are the main performance concerns; changing the wrapper language alone is not expected to provide the same gains.
