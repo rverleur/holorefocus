@@ -16,7 +16,6 @@ import importlib.util
 import json
 from pathlib import Path
 import platform
-import resource
 import statistics
 import subprocess
 import sys
@@ -25,6 +24,11 @@ import traceback
 from typing import Any
 
 import numpy as np
+
+try:
+    import resource
+except ImportError:  # Windows does not expose the Unix resource module.
+    resource = None
 
 
 @dataclass(frozen=True)
@@ -88,7 +92,9 @@ def _git_metadata() -> dict[str, Any]:
         return {"commit": None, "working_tree_dirty": None}
 
 
-def _peak_rss_bytes() -> int:
+def _peak_rss_bytes() -> int | None:
+    if resource is None:
+        return None
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     # macOS reports bytes; Linux and other supported Unix platforms report KiB.
     return int(peak if sys.platform == "darwin" else peak * 1024)
