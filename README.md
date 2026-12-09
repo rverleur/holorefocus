@@ -4,7 +4,7 @@ Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation ke
 
 The optimized inverse transform runs x first, crops that spatial axis, then transforms and crops y. It preserves the full propagation padding and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-Recorded 5000×4000 measurements on Apple M4 Max averaged **61.0 ms** for refocusing with NumPy output, down from **100.9 ms**; ten-depth projections were **2.06× faster**. These are refocus/projection measurements, not current constructor preparation timings. See [the recorded source, protocol, and validation](benchmarks/README.md).
+The 5000×4000 workload on Apple M4 Max averaged **60.1 ms** for refocusing with NumPy output and **623.3 ms** for a ten-depth projection over 30 trials. Construction is measured separately. See [the recorded source, protocol, and validation](benchmarks/README.md).
 
 ## Install
 

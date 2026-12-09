@@ -53,8 +53,27 @@ The original fixture still renders its default zero-depth image during
 construction. New reports record this difference in `construction_scope`;
 constructor durations are not equivalent-work comparisons. Both backends still
 receive three warmups before repeated-call timing. New timing reports go under
-`results/api_cleanup/`, preserving the earlier six cases above. No new cleanup
-timings are claimed until those runs and validation finish.
+`results/api_cleanup/`, preserving the earlier six cases above.
+
+The simplified API at `d12bd1c` was measured on the same M4 Max with three
+warmups and 30 synchronized trials in each fresh process:
+
+| Operation | Mean, ms (95% interval) |
+| --- | ---: |
+| Refocus, device tensor | **58.535** (58.446–58.624) |
+| Refocus, host NumPy array | **60.060** (58.972–62.144) |
+| Ten-depth projection, host NumPy array | **623.319** (622.659–624.019) |
+
+All samples are retained. These are new runs, not an isolated measurement of
+the effect of each API change. The updated suite passed **152 CPU/GPU tests**,
+and the three full-size refocused images plus both projection channels remained
+bitwise equal to the original. The Python wheel and source distribution build
+successfully.
+
+Raw reports: [device tensor](results/api_cleanup/current_resident.json),
+[NumPy output](results/api_cleanup/current_host.json),
+[projection](results/api_cleanup/current_projection.json), and
+[numerical validation](results/api_cleanup/validation.json).
 
 ## Protocol
 
@@ -102,6 +121,6 @@ separately. Depth mismatches fail by default. The validator checks that both
 engines received identical inputs, padded dimensions, and float32 depth sequences.
 
 The example reruns only the current package. Omit `backends` to rerun both
-implementations. Set the validator's IDE `output_path` to the cleanup directory
+implementations. The validator's IDE `output_path` defaults to the cleanup directory
 as shown above to preserve the historical validation report. Constructor fields
 are individual observations, not averaged setup-performance comparisons.
