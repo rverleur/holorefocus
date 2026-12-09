@@ -1,0 +1,33 @@
+{
+  "status": "failed",
+  "backend": "matlab_libtorch_mex",
+  "output_mode": "resident",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208.0,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "matlab_version": "25.2.0.2998904 (R2025b)",
+  "computer": "MACA64",
+  "mex_extension": "mexmaca64",
+  "measurements": [],
+  "warmups": [],
+  "input_check_filename": "matlab_libtorch_mex_resident_input.bin",
+  "error": "MATLAB terminated with SIGSEGV (exit -11) during construction: OMP Error #179 pthread_mutex_init failed; system error #22 Invalid argument"
+}

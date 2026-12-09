@@ -1,0 +1,349 @@
+{
+  "status": "complete",
+  "backend": "matlab_rust_mex",
+  "output_mode": "host",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208.0,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "matlab_version": "25.2.0.2998904 (R2025b)",
+  "computer": "MACA64",
+  "mex_extension": "mexmaca64",
+  "measurements": [
+    {
+      "trial": 1,
+      "depth_m": 0.005,
+      "seconds": 0.07944116666666666
+    },
+    {
+      "trial": 2,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.07933516666666666
+    },
+    {
+      "trial": 3,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.07928170833333334
+    },
+    {
+      "trial": 4,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.07984333333333334
+    },
+    {
+      "trial": 5,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.08190545833333333
+    },
+    {
+      "trial": 6,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.082874375
+    },
+    {
+      "trial": 7,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.081937875
+    },
+    {
+      "trial": 8,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.08032395833333333
+    },
+    {
+      "trial": 9,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.07951258333333333
+    },
+    {
+      "trial": 10,
+      "depth_m": 0.015,
+      "seconds": 0.08263329166666666
+    },
+    {
+      "trial": 11,
+      "depth_m": 0.005,
+      "seconds": 0.082799875
+    },
+    {
+      "trial": 12,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.08358191666666667
+    },
+    {
+      "trial": 13,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.081936
+    },
+    {
+      "trial": 14,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.080776375
+    },
+    {
+      "trial": 15,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.080687375
+    },
+    {
+      "trial": 16,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.07998195833333334
+    },
+    {
+      "trial": 17,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.07975554166666667
+    },
+    {
+      "trial": 18,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.07977541666666667
+    },
+    {
+      "trial": 19,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.07962145833333334
+    },
+    {
+      "trial": 20,
+      "depth_m": 0.015,
+      "seconds": 0.07976225
+    },
+    {
+      "trial": 21,
+      "depth_m": 0.005,
+      "seconds": 0.07980966666666667
+    },
+    {
+      "trial": 22,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.07982475
+    },
+    {
+      "trial": 23,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.07960691666666667
+    },
+    {
+      "trial": 24,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.07938908333333333
+    },
+    {
+      "trial": 25,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.079288
+    },
+    {
+      "trial": 26,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.079483625
+    },
+    {
+      "trial": 27,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.07930041666666666
+    },
+    {
+      "trial": 28,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.079438
+    },
+    {
+      "trial": 29,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.07921708333333333
+    },
+    {
+      "trial": 30,
+      "depth_m": 0.015,
+      "seconds": 0.07936904166666667
+    }
+  ],
+  "warmups": [
+    {
+      "trial": 1,
+      "depth_m": 0.005,
+      "seconds": 0.25116025
+    },
+    {
+      "trial": 2,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.08842104166666667
+    },
+    {
+      "trial": 3,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.082404375
+    }
+  ],
+  "constructor_seconds": 1.2247534583333333,
+  "engine_info": {
+    "original_shape": [
+      5000,
+      4000
+    ],
+    "padded_shape": [
+      16384,
+      16384
+    ],
+    "threads": 12,
+    "device": "gpu",
+    "backend": "Metal",
+    "adapter_name": "Apple M4 Max",
+    "strategy": "fused: first=x, transfer=separate, axis_y=local1024xregister16, axis_x=local1024xregister16; pruned: second_axis_rows=4000/16384",
+    "fft_strategy": "fused: first=x, transfer=separate, axis_y=local1024xregister16, axis_x=local1024xregister16",
+    "crop_strategy": "pruned: second_axis_rows=4000/16384",
+    "abi_version": 1,
+    "input_layout": "column_major",
+    "output_layout": "column_major"
+  },
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "original_shape": [
+    5000,
+    4000
+  ],
+  "python_environment_status": "NotLoaded",
+  "timing_scope": "MATLAB call including adapter dispatch and completed GPU work, readback, and usable MATLAB single output",
+  "summary": {
+    "trials": 30,
+    "mean_seconds": 0.08034978888888888,
+    "median_seconds": 0.07976883333333334,
+    "sample_stddev_seconds": 0.0013069683851059087,
+    "min_seconds": 0.07921708333333333,
+    "max_seconds": 0.08358191666666667,
+    "mean_95pct_ci_seconds": [
+      0.07992250180555556,
+      0.08082961402777779
+    ],
+    "ci_method": "seeded percentile bootstrap of individual trial means",
+    "bootstrap_samples": 10000
+  },
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "git": {
+    "commit": "7b97aa99da23982fa25f7501a759dd273ba6cce7",
+    "working_tree_dirty": true
+  },
+  "python_mode": null,
+  "source_sha256": {
+    "Cargo.toml": "19e712d5231feed3df3f987128b0e6e08a956f17f447ee8d656469f1a66820af",
+    "benchmarks/benchmark_matlab.py": "e1bc44c58fd64127c426096b58ba4305b0637cd07567c1140e14850727749575",
+    "benchmarks/matlab_bridge.py": "113f24e23e24c84e6ac57653ab2f649999d502655265b06b69fcc9d32652b4fe",
+    "benchmarks/python_optimized.py": "692afe54ec988fc35aad95935004030aee9c96b70b430d071570b0ac547508ac",
+    "matlab/benchmark_matlab_case.m": "5666e7e1d4f9082245e79a0b545f41ad7d0cc1245a8932df051bca33c9337868",
+    "matlab/build_mex.m": "816e6e281a142e489a3e8f840f7766ac64408cd65cccbe43955eb319e2d3c3fb",
+    "matlab/build_python_mex.m": "dddd1def69adc5293f9930f20ca52dc8aba9b500b10ebbbc6cee63168ded2130",
+    "matlab/build_torch_mex.m": "cb941c54cbf00fa0ef0cf748cf7bb92a089d9bb77bc36ed1a60ab874b8c3bb49",
+    "matlab/holorefocus_mex.cpp": "d50f376affb5e64f5681cfef9f4f548d3a330cf0d95e7f51d05a128da048d056",
+    "matlab/holorefocus_python.m": "44380bb56b8797a30f901102c90fc69fde06eecb61b576eebf1487ab51ec1d4d",
+    "matlab/holorefocus_python_mex.c": "37acb059689639ee4f9dfe7a96d84d0fab7c0d81fb140865c32412d24480ae4b",
+    "matlab/holorefocus_torch_mex.cpp": "7b15ba49615f734cabe6929dd8eaaf1281b2acacc6a63910629eddbf595e2ff3",
+    "matlab/test_adapters.m": "29a68842b65e586c91dbf668dd5b064f23ae7d6dc94020653c5b4ed5deee1999",
+    "native/torch_backend/holorefocus_torch.cpp": "704ce9a3aafa5a331995d96e3e00000ce52f7e86f2ccd9d2370e74b8d10eaa62",
+    "native/torch_backend/holorefocus_torch.h": "65c2d3c1e97d545bacf47224ce34c5efa9e0b3ffe9e21f3f7b572c8e67f6574b",
+    "rust/include/holorefocus.h": "bb498436d5ec71c0fdae5e3db2d2c38d75a73dc3af5344a60bef98e8274cb305",
+    "rust/src/core.rs": "d6986b647ac69a6f7b6bf9ac53555fd217095e193afa72098e459d2aa8a94777",
+    "rust/src/ffi.rs": "602d59d499cf952045c44ee58a0264efd1bef1fde629e68c288c6d8ffc796f33",
+    "rust/src/gpu/projection.rs": "90d17418fe722b204df8ed598e21570a7b5d1be3b032cba666c3a67e03aa99d9",
+    "rust/src/gpu/readback.rs": "7bec891ea4d7b469a2c1a3f75c435d3af9936f055cb5432b8b12b5ffec6bdccb",
+    "rust/src/gpu.rs": "3fbef3b0901e6fa12cd2c778363b319b3f35e4b31486f8b03b4d6906581560f7",
+    "rust/src/lib.rs": "8886f5cf3d00583823038fc3ebf9fe36928d66febcb787d03e95ec542a0c26e9",
+    "rust/src/python.rs": "a825ac3a9142e73a00f9ea5ffe3f7fb2320af79e46d3026872eec35c9e02838a"
+  },
+  "compiled_artifact_sha256": {
+    "matlab/build/holorefocus_mex.mexmaca64": "eb08917565275a0d9a8834245dd319f3b886aa5711ce6b5d2d061cd00860b7a3",
+    "matlab/build/holorefocus_python_mex.mexmaca64": "b56cc55e07a018047dbee46953e7b5d607197eb69ad9d8136be1a6e98227e95f",
+    "matlab/build/holorefocus_torch_mex.mexmaca64": "8f4874398d12d5231c4fac40ad16eb0f94952f533f387c5af780ae25c7ac476b",
+    "matlab/build/libholorefocus_capi.dylib": "f2ec68c3ff359c2c12211dcb249f568d7dc4c8607a6eeef39be4b5dbe72e2859",
+    "matlab/build/libholorefocus_torch.dylib": "5e45cb203345093c6b1ec6321a77ba8b542dad2315fdb37bed40878f084124e4"
+  },
+  "validation_reference": {
+    "backend": "python_gpu",
+    "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+    "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "versions": {
+      "numpy": "2.5.5",
+      "torch": "2.15.0",
+      "holorefocus": "0.1.0"
+    },
+    "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+    "reference_sha256": {
+      "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+      "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+      "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+      "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+      "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+    },
+    "outputs": [
+      {
+        "depth_m": 0.005,
+        "filename": "python_gpu_0.npy"
+      },
+      {
+        "depth_m": 0.01,
+        "filename": "python_gpu_1.npy"
+      },
+      {
+        "depth_m": 0.015,
+        "filename": "python_gpu_2.npy"
+      }
+    ],
+    "gpu_name": "Apple GPU via MPS",
+    "device": "mps",
+    "original_shape": [
+      5000,
+      4000
+    ],
+    "padded_shape": [
+      16384,
+      16384
+    ]
+  },
+  "validation": [
+    {
+      "depth_m": 0.005,
+      "finite": true,
+      "normalized_rmse": 7.518314020349374e-07,
+      "max_absolute_error": 1.4901161193847656e-06,
+      "passed": true
+    },
+    {
+      "depth_m": 0.01,
+      "finite": true,
+      "normalized_rmse": 7.685301318367116e-07,
+      "max_absolute_error": 1.0728836059570312e-06,
+      "passed": true
+    },
+    {
+      "depth_m": 0.015,
+      "finite": true,
+      "normalized_rmse": 7.038994830086499e-07,
+      "max_absolute_error": 8.940696716308594e-07,
+      "passed": true
+    }
+  ],
+  "validation_status": "checked",
+  "validation_passed": true
+}

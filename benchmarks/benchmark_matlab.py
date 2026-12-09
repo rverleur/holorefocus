@@ -149,7 +149,13 @@ def benchmark_matlab(
             request_path.write_text(json.dumps(request))
             print(f"Running MATLAB {backend}/{output}", flush=True)
             git = _git_metadata()
-            run_matlab(matlab, f"addpath({_matlab_string(root / 'matlab')}); benchmark_matlab_case({_matlab_string(request_path)});", root)
+            try:
+                run_matlab(matlab, f"addpath({_matlab_string(root / 'matlab')}); benchmark_matlab_case({_matlab_string(request_path)});", root)
+            except subprocess.CalledProcessError as error:
+                report = json.loads(output_path.read_text()) if output_path.exists() else request
+                report.update(status="failed", error=f"MATLAB exited with code {error.returncode}", git=git)
+                output_path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+                raise
             report = json.loads(output_path.read_text())
             try:
                 if report['status'] != 'complete':

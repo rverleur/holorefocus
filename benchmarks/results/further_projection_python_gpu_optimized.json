@@ -1,0 +1,271 @@
+{
+  "backend": "python_gpu_optimized",
+  "status": "complete",
+  "started_utc": "2026-12-09T01:22:21.026430+00:00",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "projection_steps": 10,
+  "batch_size": 1,
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "require_exact": false,
+  "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "git": {
+    "commit": "7b97aa99da23982fa25f7501a759dd273ba6cce7",
+    "working_tree_dirty": true
+  },
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "holorefocus": "0.1.0"
+  },
+  "input_dtype": "float32",
+  "complex_dtype": "complex64",
+  "timing_scope": "public minimum_amplitude_projection, synchronized GPU completion and final NumPy amplitude/depth output; constructor and validation excluded",
+  "source_sha256": {
+    "benchmarks/benchmark_projection.py": "49816dc90d2a6c540cb52c81e10a6e86bf5e6a19f190f890b212eeb73799b78c",
+    "benchmarks/python_optimized.py": "692afe54ec988fc35aad95935004030aee9c96b70b430d071570b0ac547508ac",
+    "benchmarks/python_reference/__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+    "benchmarks/python_reference/analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+    "benchmarks/python_reference/hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+    "benchmarks/python_reference/preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+    "benchmarks/python_reference/propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57",
+    "rust/src/core.rs": "d6986b647ac69a6f7b6bf9ac53555fd217095e193afa72098e459d2aa8a94777",
+    "rust/src/gpu/projection.rs": "90d17418fe722b204df8ed598e21570a7b5d1be3b032cba666c3a67e03aa99d9",
+    "rust/src/gpu/readback.rs": "7bec891ea4d7b469a2c1a3f75c435d3af9936f055cb5432b8b12b5ffec6bdccb",
+    "rust/src/gpu.rs": "3fbef3b0901e6fa12cd2c778363b319b3f35e4b31486f8b03b4d6906581560f7",
+    "rust/src/python.rs": "a825ac3a9142e73a00f9ea5ffe3f7fb2320af79e46d3026872eec35c9e02838a"
+  },
+  "strategy_environment": {
+    "HOLOREFOCUS_GPU_FFT": null,
+    "HOLOREFOCUS_GPU_CROP": null,
+    "HOLOREFOCUS_GPU_AXIS": null,
+    "HOLOREFOCUS_GPU_TRANSFER": null,
+    "HOLOREFOCUS_GPU_LOCAL": null,
+    "HOLOREFOCUS_GPU_PROJECTION": null,
+    "HOLOREFOCUS_GPU_READBACK": null
+  },
+  "warmups": [
+    {
+      "trial": 1,
+      "seconds": 0.741209292
+    },
+    {
+      "trial": 2,
+      "seconds": 0.676098
+    },
+    {
+      "trial": 3,
+      "seconds": 0.677465042
+    }
+  ],
+  "measurements": [
+    {
+      "trial": 1,
+      "seconds": 0.67855975
+    },
+    {
+      "trial": 2,
+      "seconds": 0.675874959
+    },
+    {
+      "trial": 3,
+      "seconds": 0.683510209
+    },
+    {
+      "trial": 4,
+      "seconds": 0.690625417
+    },
+    {
+      "trial": 5,
+      "seconds": 0.693854958
+    },
+    {
+      "trial": 6,
+      "seconds": 0.678446333
+    },
+    {
+      "trial": 7,
+      "seconds": 0.680521833
+    },
+    {
+      "trial": 8,
+      "seconds": 0.684653167
+    },
+    {
+      "trial": 9,
+      "seconds": 0.679273042
+    },
+    {
+      "trial": 10,
+      "seconds": 0.694736
+    },
+    {
+      "trial": 11,
+      "seconds": 0.682113333
+    },
+    {
+      "trial": 12,
+      "seconds": 0.684046333
+    },
+    {
+      "trial": 13,
+      "seconds": 0.682684333
+    },
+    {
+      "trial": 14,
+      "seconds": 0.680954875
+    },
+    {
+      "trial": 15,
+      "seconds": 0.684887625
+    },
+    {
+      "trial": 16,
+      "seconds": 0.675253708
+    },
+    {
+      "trial": 17,
+      "seconds": 0.680419208
+    },
+    {
+      "trial": 18,
+      "seconds": 0.67776425
+    },
+    {
+      "trial": 19,
+      "seconds": 0.683615917
+    },
+    {
+      "trial": 20,
+      "seconds": 0.673722042
+    },
+    {
+      "trial": 21,
+      "seconds": 0.672472417
+    },
+    {
+      "trial": 22,
+      "seconds": 0.679598459
+    },
+    {
+      "trial": 23,
+      "seconds": 0.675831167
+    },
+    {
+      "trial": 24,
+      "seconds": 0.673435583
+    },
+    {
+      "trial": 25,
+      "seconds": 0.670030084
+    },
+    {
+      "trial": 26,
+      "seconds": 0.670133542
+    },
+    {
+      "trial": 27,
+      "seconds": 0.686476833
+    },
+    {
+      "trial": 28,
+      "seconds": 0.684366292
+    },
+    {
+      "trial": 29,
+      "seconds": 0.697168333
+    },
+    {
+      "trial": 30,
+      "seconds": 0.673783417
+    }
+  ],
+  "peak_rss_bytes": 846430208,
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "device": "mps",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "depth_sequence_m": [
+    0.004999999888241291,
+    0.0061111110262572765,
+    0.007222222164273262,
+    0.00833333283662796,
+    0.009444444440305233,
+    0.010555555112659931,
+    0.011666666716337204,
+    0.012777777388691902,
+    0.0138888880610466,
+    0.014999999664723873
+  ],
+  "constructor_seconds": 0.534646209,
+  "original_shape": [
+    5000,
+    4000
+  ],
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "python_optimization": {
+    "fft_strategy": "pruned",
+    "first_axis": "x",
+    "contiguous_fft": false,
+    "second_axis_transforms": 4000,
+    "fft_implementation": "stock torch.fft.ifft; backend controls internal stage fusion"
+  },
+  "output_finite": true,
+  "projection_shape": [
+    5000,
+    4000,
+    2
+  ],
+  "output_sha256": "0fdd482605d14622c0656c3c78ad6948b88bbaf78d30ecc28a28ddba494c65ea",
+  "validation": {
+    "amplitude_normalized_rmse": 7.72150939327709e-07,
+    "amplitude_max_absolute_error": 7.450580596923828e-07,
+    "depth_mismatch_pixels": 26,
+    "depth_mismatch_fraction": 1.3e-06,
+    "amplitude_passed": true,
+    "depths_exact": false,
+    "amplitude_mismatch_pixels": 19575906,
+    "outputs_exact": false
+  },
+  "summary": {
+    "trials": 30,
+    "mean_seconds": 0.6809604473,
+    "median_seconds": 0.6804705205,
+    "sample_stddev_seconds": 0.006928458022864644,
+    "min_seconds": 0.670030084,
+    "max_seconds": 0.697168333,
+    "mean_95pct_ci_seconds": [
+      0.6785624551566668,
+      0.6835184084625
+    ],
+    "ci_method": "seeded percentile bootstrap of individual trial means",
+    "bootstrap_samples": 10000
+  },
+  "completed_utc": "2026-12-09T01:22:44.887995+00:00"
+}

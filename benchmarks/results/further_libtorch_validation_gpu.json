@@ -1,0 +1,636 @@
+{
+  "device": "gpu",
+  "native": {
+    "backend": "LibTorch 2.15.0",
+    "adapter": "Apple MPS",
+    "strategy": "cached spectrum; exact cropped separable inverse FFT",
+    "fft_strategy": "x-first; strided FFT",
+    "crop_strategy": "crop transformed axis before second inverse FFT",
+    "device": "mps",
+    "threads": 1,
+    "original_shape": [
+      32,
+      48
+    ],
+    "padded_shape": [
+      128,
+      256
+    ]
+  },
+  "checks": 51,
+  "passed": true,
+  "comparisons": [
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.1811243152762576e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 1.0713628140735475e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.229823027320853e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.1075517772158007e-07,
+      "max_absolute_error": 2.9802322387695312e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 8.294418103372373e-08,
+      "max_absolute_error": 1.1920928955078125e-07
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1208159766188373e-07,
+      "max_absolute_error": 2.9802322387695312e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.319126413406586e-07,
+      "max_absolute_error": 5.21540641784668e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 9.751441887164382e-08,
+      "max_absolute_error": 1.1920928955078125e-07
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1329569723213409e-07,
+      "max_absolute_error": 5.21540641784668e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.2687783998584818e-07,
+      "max_absolute_error": 4.470348358154297e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 9.28559734483836e-08,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": false,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1288281971820674e-07,
+      "max_absolute_error": 4.470348358154297e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.1811243152762576e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 1.0713628140735475e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "constant",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.229823027320853e-07,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.1075517772158007e-07,
+      "max_absolute_error": 2.9802322387695312e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 8.294418103372373e-08,
+      "max_absolute_error": 1.1920928955078125e-07
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "replicate",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1208159766188373e-07,
+      "max_absolute_error": 2.9802322387695312e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.319126413406586e-07,
+      "max_absolute_error": 5.21540641784668e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 9.751441887164382e-08,
+      "max_absolute_error": 1.1920928955078125e-07
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "reflect",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1329569723213409e-07,
+      "max_absolute_error": 5.21540641784668e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 1.2687783998584818e-07,
+      "max_absolute_error": 4.470348358154297e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 9.28559734483836e-08,
+      "max_absolute_error": 5.960464477539063e-08
+    },
+    {
+      "case": {
+        "first_axis": "y",
+        "contiguous_fft": true,
+        "padding_mode": "circular",
+        "padding_factor": 0.25,
+        "apodization": "hann"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 1.1288281971820674e-07,
+      "max_absolute_error": 4.470348358154297e-08
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 1.0,
+        "apodization": "none"
+      },
+      "depth_m": -0.005,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 1.0,
+        "apodization": "none"
+      },
+      "depth_m": 0.0,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "case": {
+        "first_axis": "x",
+        "contiguous_fft": false,
+        "padding_mode": "replicate",
+        "padding_factor": 1.0,
+        "apodization": "none"
+      },
+      "depth_m": 0.015,
+      "normalized_rmse": 0.0,
+      "max_absolute_error": 0.0
+    }
+  ]
+}

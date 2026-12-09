@@ -42,6 +42,7 @@ def _compare(actual, reference_path):
         raise AssertionError("Projection reference must have matching shape and float32 dtype")
     error_squared = reference_squared = max_error = 0.0
     mismatch_count = 0
+    amplitude_mismatch_count = 0
     for start in range(0, actual.shape[0], 128):
         expected = np.asarray(reference[start:start + 128], dtype=np.float64)
         received = np.asarray(actual[start:start + 128], dtype=np.float64)
@@ -52,6 +53,7 @@ def _compare(actual, reference_path):
         reference_squared += float(np.sum(expected[..., 0] ** 2))
         max_error = max(max_error, float(np.max(np.abs(difference))))
         mismatch_count += int(np.count_nonzero(received[..., 1] != expected[..., 1]))
+        amplitude_mismatch_count += int(np.count_nonzero(difference))
     normalized_rmse = float(np.sqrt(error_squared / max(reference_squared, np.finfo(float).tiny)))
     return {
         "amplitude_normalized_rmse": normalized_rmse,
@@ -62,12 +64,15 @@ def _compare(actual, reference_path):
         # preserve this exact count instead of silently relaxing depth parity.
         "amplitude_passed": normalized_rmse <= 1e-4 and max_error <= 1e-3,
         "depths_exact": mismatch_count == 0,
+        "amplitude_mismatch_pixels": amplitude_mismatch_count,
+        "outputs_exact": mismatch_count == 0 and amplitude_mismatch_count == 0,
     }
 
 
 def benchmark(
     backend, output_path, config=None, *, batch_size=1,
     reference_path=None, output_array_path=None,
+    require_exact=False,
 ):
     """Measure 10-depth projections by default; all modes return NumPy H×W×2.
 
@@ -75,6 +80,7 @@ def benchmark(
     config.depth_count is the number of planes per projection. batch_size=1
     avoids allocating many padded 16384² planes in the PyTorch comparison.
     Optional reference/output arrays belong in temporary storage, not reports.
+    require_exact checks identical values in both float32 channels against a reference.
     """
     if config is None:
         config = BenchmarkConfig()
@@ -82,6 +88,8 @@ def benchmark(
         config = BenchmarkConfig(**config)
     if backend not in {"python_gpu_optimized", "rust_gpu_readback", "rust_gpu_device"}:
         raise ValueError("Unknown projection benchmark backend")
+    if require_exact and reference_path is None:
+        raise ValueError("require_exact needs reference_path")
     if min(config.height, config.width, config.threads, config.interop_threads,
            config.trials, config.depth_count, config.bootstrap_samples, batch_size) < 1:
         raise ValueError("Dimensions, thread counts, trial counts and batch_size must be positive")
@@ -103,6 +111,7 @@ def benchmark(
         "started_utc": datetime.now(timezone.utc).isoformat(),
         "config": asdict(config), "projection_steps": config.depth_count,
         "batch_size": batch_size, "python": sys.version,
+        "require_exact": require_exact,
         "python_executable": sys.executable, "platform": platform.platform(),
         "machine": platform.machine(), "git": _git_metadata(),
         "versions": {name: _version(name) for name in ("numpy", "torch", "holorefocus")},
@@ -192,6 +201,8 @@ def benchmark(
             report["validation"] = _compare(result, reference_path)
             if not report["validation"]["amplitude_passed"]:
                 raise AssertionError("Projection amplitude validation failed")
+            if require_exact and not report["validation"]["outputs_exact"]:
+                raise AssertionError("Projection amplitude/depth output differs from exact reference")
         if output_array_path is not None:
             np.save(output_array_path, result, allow_pickle=False)
         report["summary"] = _summarize([row["seconds"] for row in report["measurements"]], config)
