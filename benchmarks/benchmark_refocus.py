@@ -79,6 +79,14 @@ def _version(package: str) -> str | None:
         return None
 
 
+def _optimized_class():
+    if __package__:
+        from .python_optimized import Hologram
+    else:
+        from python_optimized import Hologram
+    return Hologram
+
+
 def _git_metadata() -> dict[str, Any]:
     root = Path(__file__).resolve().parents[1]
     try:
@@ -133,13 +141,17 @@ def benchmark(
     backend: str,
     output_path: str | Path,
     config: BenchmarkConfig | dict[str, Any] | None = None,
+    *,
+    python_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Measure one backend in this process and save every completed trial.
 
     ``backend`` is ``"python"`` for the unchanged PyTorch CPU reference,
     ``"python_gpu"`` for its automatically selected GPU, ``"rust"`` for
     Rust CPU, or ``"rust_gpu"`` for portable GPU execution. The GPU backends
-    also accept a ``_host`` suffix to include output readback. Use a fresh
+    also accept a ``_host`` suffix to include output readback. The
+    ``python_optimized``/``python_gpu_optimized`` variants use exact cropped
+    separable FFTs, configured through ``python_options``. Use a fresh
     interpreter for every invocation so thread settings and peak RSS describe
     that backend alone. The Rust constructor receives ``threads`` explicitly.
     """
@@ -147,8 +159,13 @@ def benchmark(
         config = BenchmarkConfig()
     elif isinstance(config, dict):
         config = BenchmarkConfig(**config)
-    if backend not in {"python", "python_gpu", "python_gpu_host", "rust", "rust_gpu", "rust_gpu_host"}:
+    if backend not in {
+        "python", "python_gpu", "python_gpu_host", "rust", "rust_gpu", "rust_gpu_host",
+        "python_optimized", "python_gpu_optimized", "python_gpu_optimized_host",
+    }:
         raise ValueError("unknown benchmark backend")
+    if python_options and "optimized" not in backend:
+        raise ValueError("python_options requires an optimized PyTorch backend")
     if min(config.height, config.width, config.threads, config.interop_threads,
            config.trials, config.depth_count, config.bootstrap_samples) < 1:
         raise ValueError("dimensions, thread counts, and trial counts must be positive")
@@ -172,6 +189,9 @@ def benchmark(
             path.name: hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(reference_dir.glob("*.py"))
         },
+        "optimized_python_sha256": hashlib.sha256(
+            (reference_dir.parent / "python_optimized.py").read_bytes()
+        ).hexdigest() if "optimized" in backend else None,
         "timing_scope": "synchronous public Hologram.refocus call, including returned output",
         "device": "cpu",
         "input_dtype": "float32",
@@ -203,7 +223,7 @@ def benchmark(
             "device": "cpu",
         }
         synchronize = lambda: None
-        if backend in {"python", "python_gpu", "python_gpu_host"}:
+        if backend.startswith("python"):
             import torch
 
             torch.set_num_threads(config.threads)
@@ -213,7 +233,9 @@ def benchmark(
                 "interop": torch.get_num_interop_threads(),
             }
             constructor_options["image"] = torch.from_numpy(image)
-            hologram_class = _reference_class()
+            hologram_class = _optimized_class() if "optimized" in backend else _reference_class()
+            if "optimized" in backend:
+                constructor_options.update(python_options or {})
             if backend.startswith("python_gpu"):
                 device = hologram_class._select_device(None)
                 if device.type == "cpu":
@@ -258,6 +280,8 @@ def benchmark(
         report["constructor_seconds"] = (time.perf_counter_ns() - started) / 1e9
         report["original_shape"] = list(hologram.original_shape)
         report["padded_shape"] = list(hologram.padded_shape)
+        if "optimized" in backend:
+            report["python_optimization"] = hologram.optimization_info
         if backend.startswith("rust_gpu"):
             report["gpu_info"] = hologram.gpu_info
             if report["gpu_info"] is None:
@@ -285,7 +309,7 @@ def benchmark(
                     result.synchronize()
                 else:
                     result = hologram.refocus(depth)
-                    if backend == "python_gpu_host":
+                    if backend.startswith("python_gpu") and backend.endswith("_host"):
                         result = result.cpu().numpy()
                 synchronize()
                 seconds = (time.perf_counter_ns() - started) / 1e9
@@ -325,6 +349,8 @@ if __name__ == "__main__":
     # Change these values in your IDE, and run each backend in a fresh process.
     backend = "rust_gpu"
     config = BenchmarkConfig()
+    # Applies only to an optimized PyTorch backend; configure in your IDE.
+    python_options = None  # e.g. {"first_axis": "y", "contiguous_fft": True}
     output_name = {
         "python": "python_baseline.json",
         "python_gpu": "python_gpu_current.json",
@@ -332,6 +358,9 @@ if __name__ == "__main__":
         "rust": "rust_cpu.json",
         "rust_gpu": "rust_gpu.json",
         "rust_gpu_host": "rust_gpu_host.json",
+        "python_optimized": "python_cpu_pruned.json",
+        "python_gpu_optimized": "python_gpu_pruned.json",
+        "python_gpu_optimized_host": "python_gpu_pruned_host.json",
     }[backend]
     output_path = Path(__file__).resolve().parent / "results" / output_name
-    benchmark(backend, output_path, config)
+    benchmark(backend, output_path, config, python_options=python_options)

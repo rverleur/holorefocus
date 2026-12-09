@@ -24,9 +24,9 @@ from typing import Any
 import numpy as np
 
 if __package__:
-    from .benchmark_refocus import BenchmarkConfig, _git_metadata, _reference_class
+    from .benchmark_refocus import BenchmarkConfig, _git_metadata, _optimized_class, _reference_class
 else:
-    from benchmark_refocus import BenchmarkConfig, _git_metadata, _reference_class
+    from benchmark_refocus import BenchmarkConfig, _git_metadata, _optimized_class, _reference_class
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -49,6 +49,8 @@ def _export_backend(payload: dict[str, Any]) -> None:
     backend = payload["backend"]
     directory = Path(payload["directory"])
     depths = payload["depths"]
+    python_options = payload.get("python_options") or {}
+    reference_dir = Path(__file__).resolve().parent / "python_reference"
     image = np.random.default_rng(config.seed).random(
         (config.height, config.width), dtype=np.float32
     )
@@ -59,6 +61,10 @@ def _export_backend(payload: dict[str, Any]) -> None:
         "platform": platform.platform(),
         "versions": {name: _version(name) for name in ("numpy", "torch", "holorefocus")},
         "input_sha256": hashlib.sha256(memoryview(image)).hexdigest(),
+        "reference_sha256": {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(reference_dir.glob("*.py"))
+        },
         "outputs": [],
     }
     options = dict(
@@ -72,12 +78,18 @@ def _export_backend(payload: dict[str, Any]) -> None:
         padding_value=config.padding_value,
     )
     synchronize = lambda: None
-    if backend == "python_gpu":
+    if backend in {"python_gpu", "python_gpu_optimized"}:
         import torch
 
         torch.set_num_threads(config.threads)
         torch.set_num_interop_threads(config.interop_threads)
-        hologram_class = _reference_class()
+        hologram_class = _optimized_class() if backend == "python_gpu_optimized" else _reference_class()
+        if backend == "python_gpu_optimized":
+            options.update(python_options)
+            metadata["python_options"] = python_options
+            metadata["optimized_python_sha256"] = hashlib.sha256(
+                (reference_dir.parent / "python_optimized.py").read_bytes()
+            ).hexdigest()
         device = hologram_class._select_device(None)
         if device.type == "cpu":
             raise RuntimeError("Full GPU validation requires a supported PyTorch GPU")
@@ -89,6 +101,8 @@ def _export_backend(payload: dict[str, Any]) -> None:
             metadata["gpu_name"] = "Apple GPU via MPS"
         hologram = hologram_class(image=torch.from_numpy(image), device=device, **options)
         metadata["device"] = str(device)
+        if backend == "python_gpu_optimized":
+            metadata["python_optimization"] = hologram.optimization_info
     elif backend in {"rust_cpu", "rust_gpu"}:
         from holorefocus import Hologram
 
@@ -111,7 +125,7 @@ def _export_backend(payload: dict[str, Any]) -> None:
         else:
             output = hologram.refocus(depth)
             synchronize()
-            if backend == "python_gpu":
+            if backend in {"python_gpu", "python_gpu_optimized"}:
                 output = output.detach().cpu().numpy()
         output = np.asarray(output)
         if output.dtype != np.float32 or output.shape != (config.height, config.width):
@@ -159,11 +173,19 @@ def validate(
     *,
     normalized_rmse_limit: float = 1e-4,
     max_absolute_error_limit: float = 1e-3,
+    include_python_optimized: bool = False,
+    python_options: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Check Rust GPU against Rust CPU and the unchanged PyTorch GPU backend."""
+    """Check native backends and optionally the optimized PyTorch GPU path.
+
+    ``python_options`` configures the optimized class only. Each enabled backend
+    still runs in a separate process with identical input and FFT dimensions.
+    """
     output = Path(output)
     if not depths:
         raise ValueError("Provide at least one validation depth")
+    if python_options and not include_python_optimized:
+        raise ValueError("python_options requires include_python_optimized=True")
     report: dict[str, Any] = {
         "status": "running",
         "started_utc": datetime.now(timezone.utc).isoformat(),
@@ -173,6 +195,8 @@ def validate(
         "normalized_rmse_limit": normalized_rmse_limit,
         "max_absolute_error_limit": max_absolute_error_limit,
         "backend_process_isolation": True,
+        "include_python_optimized": include_python_optimized,
+        "python_options": dict(python_options or {}),
         "backends": {},
         "comparisons": [],
     }
@@ -186,12 +210,16 @@ def validate(
                 "from benchmarks.validate_gpu import _export_backend; "
                 "_export_backend(json.load(sys.stdin))"
             )
-            for backend in ("rust_cpu", "rust_gpu", "python_gpu"):
+            backends = ["rust_cpu", "rust_gpu", "python_gpu"]
+            if include_python_optimized:
+                backends.append("python_gpu_optimized")
+            for backend in backends:
                 payload = {
                     "backend": backend,
                     "directory": str(directory),
                     "config": asdict(config),
                     "depths": list(depths),
+                    "python_options": dict(python_options or {}) if backend == "python_gpu_optimized" else {},
                 }
                 subprocess.run(
                     [sys.executable, "-c", child_code],
@@ -205,11 +233,18 @@ def validate(
             if len(hashes) != 1 or len(shapes) != 1:
                 raise AssertionError("Backends did not receive identical input and FFT shapes")
             report["padded_shape"] = list(next(iter(shapes)))
-            for actual_backend, reference_backend, required in (
+            comparisons = [
                 ("rust_gpu", "rust_cpu", True),
                 ("rust_gpu", "python_gpu", True),
                 ("python_gpu", "rust_cpu", False),
-            ):
+            ]
+            if include_python_optimized:
+                comparisons.extend([
+                    ("python_gpu_optimized", "python_gpu", True),
+                    ("python_gpu_optimized", "rust_gpu", True),
+                    ("python_gpu_optimized", "rust_cpu", True),
+                ])
+            for actual_backend, reference_backend, required in comparisons:
                 for index, depth in enumerate(depths):
                     row = {
                         "actual_backend": actual_backend,
@@ -247,4 +282,10 @@ if __name__ == "__main__":
     config = BenchmarkConfig()
     depths = (0.005, 0.010, 0.015)
     output = Path(__file__).resolve().parent / "results" / "gpu_numerical_validation.json"
-    validate(config, depths, output)
+    include_python_optimized = False
+    python_options = None  # e.g. {"fft_strategy": "pruned", "first_axis": "y", "contiguous_fft": True}
+    validate(
+        config, depths, output,
+        include_python_optimized=include_python_optimized,
+        python_options=python_options,
+    )
