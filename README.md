@@ -1,10 +1,10 @@
 # holorefocus
 
-`holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API. It runs on the CPU and accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
+`holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API and CPU or optional portable GPU execution. It accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
 
 The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU comparisons. See [the benchmark protocol and results](benchmarks/README.md).
 
-Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The engine uses RustFFT and a Rayon thread pool, caches its propagation state, and reuses scratch buffers. Each returned image owns its data and remains valid after another refocus call.
+Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The CPU engine uses RustFFT and Rayon. The GPU engine uses wgpu compute shaders through Metal, Vulkan, or DirectX 12. Both cache propagation state and reuse scratch buffers. Each returned image owns its data and remains valid after another refocus call.
 
 ## Package Layout
 
@@ -17,7 +17,9 @@ holorefocus/
 ├── README.md
 ├── pyproject.toml
 ├── uv.lock
-├── rust/src/lib.rs
+├── rust/src/
+│   ├── lib.rs
+│   └── gpu.rs
 ├── benchmarks/
 ├── src/holorefocus
 │   ├── __init__.py
@@ -29,7 +31,9 @@ holorefocus/
 └── tests
     ├── test_hologram.py
     ├── test_preprocessing.py
-    └── test_rust_parity.py
+    ├── test_rust_parity.py
+    ├── test_native_helpers.py
+    └── test_gpu.py
 ```
 
 ## Installation
@@ -75,7 +79,36 @@ depth_stack = holo.refocus([0.005, 0.010, 0.015])
 minimum_projection = holo.minimum_amplitude_projection(0.001, 0.050, steps=250)
 ```
 
-NumPy input returns NumPy refocus images; CPU PyTorch input returns CPU tensors. Projections always return NumPy arrays with amplitude and depth channels. The Rust backend defaults to CPU, rejects GPU devices, and does not provide PyTorch autograd. `threads` defaults to the logical CPU count. The `raw_hologram`, `windowed_hologram`, `padded_hologram`, `spectrum`, and `unit_kernel` properties return diagnostic snapshots; changing them does not change the engine's internal state.
+NumPy input returns NumPy refocus images; CPU PyTorch input returns CPU tensors. Projections always return NumPy arrays with amplitude and depth channels. The Rust backend defaults to CPU and does not provide PyTorch autograd. `threads` defaults to the logical CPU count. The `raw_hologram`, `windowed_hologram`, `padded_hologram`, `spectrum`, and `unit_kernel` properties return diagnostic snapshots; changing them does not change the engine's internal state.
+
+## Portable GPU Execution
+
+Select the native GPU explicitly:
+
+```python
+gpu_holo = Hologram(
+    image=raw_hologram,
+    wavelength=532e-9,
+    pixel_pitch=1.07e-6,
+    device="gpu",
+    threads=12,
+)
+print(gpu_holo.gpu_info)
+
+# Keep the result on the GPU, waiting for actual completion when needed.
+resident = gpu_holo.refocus_gpu(0.01)
+resident.synchronize()
+host_image = resident.to_numpy()
+
+# The regular API includes readback and supports depth stacks.
+host_stack = gpu_holo.refocus([0.005, 0.010, 0.015])
+```
+
+The native backend selects a hardware adapter through Metal on macOS, Vulkan, or DirectX 12. Metal has been tested on an Apple M4 Max; other backend/hardware combinations have not been exercised here. A missing or insufficient GPU produces a clear error instead of silently falling back to CPU. Input arrays are still supplied in host memory.
+
+GPU execution requires power-of-two padded dimensions, as produced by the default `use_next_power_of_two=True`. Each complex FFT plane must fit the adapter's storage-buffer binding limit. The 5000×4000 benchmark pads to 16384×16384 and requires a 2 GiB complex-plane binding, several GiB of device memory, and CPU memory for preparation. Smaller or restricted adapters may require smaller images or the CPU backend.
+
+Preparation and the initial forward FFT run on the Rust CPU engine once, then the spectrum and kernel are uploaded. Every GPU refocus computes its transfer function, both inverse FFT axes, and cropped amplitude in GPU shaders. A float32 phase lookup table avoids relying on shader trigonometry for large arguments. `refocus_gpu` returns an independent resident image; `refocus` includes readback. GPU projections currently read back each depth and reduce minima on the CPU. The `threads` setting controls CPU preparation and reduction, not GPU workgroup counts.
 
 ## Design Notes
 
@@ -114,4 +147,6 @@ After changing Rust sources, rebuild the extension with:
 uv sync --locked --extra test --reinstall-package holorefocus
 ```
 
-Build the wheel and source distribution with `uv build`. Wheels contain a platform-specific Rust extension; source installs require Cargo. The runtime Rust core does not depend on CUDA, Metal, or a system FFT library.
+Build the wheel and source distribution with `uv build`. Wheels contain a platform-specific Rust extension; source installs require Cargo. CPU execution needs no GPU. GPU execution uses the operating system's graphics API and drivers, without CUDA or an external FFT library.
+
+GPU tests skip when no hardware adapter is available. To require and exercise GPU support explicitly, run `HOLOREFOCUS_TEST_GPU=1 uv run --locked --extra test pytest -q` with hardware access.

@@ -1,10 +1,12 @@
 //! CPU hologram processing with reusable, parallel single-precision FFT plans.
 
+mod gpu;
+
 use std::sync::Arc;
 
 use numpy::ndarray::{Array2, Array3};
 use numpy::{IntoPyArray, PyArray2, PyArray3, PyReadonlyArray2};
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use rayon::prelude::*;
 use rayon::{ThreadPool, ThreadPoolBuilder};
@@ -594,9 +596,41 @@ fn linspace(min: f32, max: f32, steps: usize, index: usize) -> f32 {
 }
 
 #[pyclass(module = "holorefocus._rust")]
+struct GpuArray {
+    output: gpu::GpuOutput,
+}
+
+#[pymethods]
+impl GpuArray {
+    #[getter]
+    fn shape(&self) -> (usize, usize) {
+        self.output.shape()
+    }
+
+    #[getter]
+    fn dtype(&self) -> &'static str {
+        "float32"
+    }
+
+    fn synchronize(&self, py: Python<'_>) -> PyResult<()> {
+        py.detach(|| self.output.synchronize())
+            .map_err(PyRuntimeError::new_err)
+    }
+
+    fn to_numpy<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray2<f32>>> {
+        let (height, width) = self.output.shape();
+        let values = py
+            .detach(|| self.output.readback())
+            .map_err(PyRuntimeError::new_err)?;
+        array2(py, height, width, values)
+    }
+}
+
+#[pyclass(module = "holorefocus._rust")]
 struct RefocusCore {
     pool: ThreadPool,
     engine: Engine,
+    gpu: Option<gpu::GpuEngine>,
     raw: Vec<f32>,
     windowed: Vec<f32>,
     original_height: usize,
@@ -650,6 +684,7 @@ impl RefocusCore {
         Ok(Self {
             pool,
             engine,
+            gpu: None,
             raw,
             windowed,
             original_height: h,
@@ -676,6 +711,51 @@ impl RefocusCore {
     #[getter]
     fn threads(&self) -> usize {
         self.pool.current_num_threads()
+    }
+
+    fn enable_gpu(&mut self, py: Python<'_>) -> PyResult<()> {
+        if self.gpu.is_some() {
+            return Ok(());
+        }
+        let engine = py
+            .detach(|| {
+                gpu::GpuEngine::new(
+                    &self.engine.spectrum,
+                    &self.engine.coefficients,
+                    self.engine.height,
+                    self.engine.width,
+                    self.engine.crop,
+                )
+            })
+            .map_err(PyRuntimeError::new_err)?;
+        self.gpu = Some(engine);
+        // GPU refocusing uses device scratch; keep only CPU diagnostics/setup.
+        self.engine.work = Vec::new();
+        self.engine.spatial = Vec::new();
+        Ok(())
+    }
+
+    #[getter]
+    fn gpu_info(&self) -> Option<(String, String)> {
+        self.gpu.as_ref().map(|engine| {
+            (
+                engine.adapter_name().to_owned(),
+                engine.backend().to_owned(),
+            )
+        })
+    }
+
+    fn refocus_gpu(&mut self, py: Python<'_>, depth: f32) -> PyResult<GpuArray> {
+        if !depth.is_finite() {
+            return Err(PyValueError::new_err("depth must be finite"));
+        }
+        let engine = self.gpu.as_mut().ok_or_else(|| {
+            PyRuntimeError::new_err("select device='gpu' before requesting a GPU result")
+        })?;
+        let output = py
+            .detach(|| engine.refocus(depth))
+            .map_err(PyRuntimeError::new_err)?;
+        Ok(GpuArray { output })
     }
     #[getter]
     fn raw_hologram<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray2<f32>>> {
@@ -760,7 +840,28 @@ impl RefocusCore {
         depths: Vec<f32>,
     ) -> PyResult<Bound<'py, PyArray3<f32>>> {
         let values = py
-            .detach(|| self.pool.install(|| self.engine.refocus(&depths)))
+            .detach(|| -> Result<Vec<f32>> {
+                if let Some(engine) = self.gpu.as_mut() {
+                    if depths.is_empty() || depths.iter().any(|value| !value.is_finite()) {
+                        return Err(
+                            "depths must contain at least one finite value and no nonfinite values"
+                                .into(),
+                        );
+                    }
+                    let plane = size(self.original_height, self.original_width)?;
+                    let mut values = zeros(
+                        plane
+                            .checked_mul(depths.len())
+                            .ok_or("depth stack is too large")?,
+                    )?;
+                    for (depth, out) in depths.iter().zip(values.chunks_mut(plane)) {
+                        out.copy_from_slice(&engine.refocus(*depth)?.readback()?);
+                    }
+                    Ok(values)
+                } else {
+                    self.pool.install(|| self.engine.refocus(&depths))
+                }
+            })
             .map_err(py_error)?;
         array3(
             py,
@@ -782,8 +883,42 @@ impl RefocusCore {
     ) -> PyResult<Bound<'py, PyArray3<f32>>> {
         let values = py
             .detach(|| {
-                self.pool
-                    .install(|| self.engine.project(min_depth, max_depth, steps, batch_size))
+                if let Some(engine) = self.gpu.as_mut() {
+                    if steps == 0
+                        || batch_size == 0
+                        || !min_depth.is_finite()
+                        || !max_depth.is_finite()
+                    {
+                        return Err(
+                            "projection needs finite depths and positive steps/batch_size".into(),
+                        );
+                    }
+                    let pixels = size(self.original_height, self.original_width)?;
+                    let mut output =
+                        zeros::<f32>(pixels.checked_mul(2).ok_or("projection is too large")?)?;
+                    for pixel in output.chunks_mut(2) {
+                        pixel[0] = f32::INFINITY;
+                    }
+                    for index in 0..steps {
+                        let depth = linspace(min_depth, max_depth, steps, index);
+                        let amplitudes = engine.refocus(depth)?.readback()?;
+                        self.pool.install(|| {
+                            output
+                                .par_chunks_mut(2)
+                                .zip(amplitudes.par_iter())
+                                .for_each(|(pixel, amplitude)| {
+                                    if *amplitude < pixel[0] {
+                                        pixel[0] = *amplitude;
+                                        pixel[1] = depth;
+                                    }
+                                });
+                        });
+                    }
+                    Ok(output)
+                } else {
+                    self.pool
+                        .install(|| self.engine.project(min_depth, max_depth, steps, batch_size))
+                }
             })
             .map_err(py_error)?;
         array3(py, self.original_height, self.original_width, 2, values)
@@ -957,6 +1092,7 @@ fn projection_from_spectrum<'py>(
 
 #[pymodule]
 fn _rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<GpuArray>()?;
     module.add_class::<RefocusCore>()?;
     module.add_function(wrap_pyfunction!(normalize_hologram, module)?)?;
     module.add_function(wrap_pyfunction!(build_hann_window, module)?)?;

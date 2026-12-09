@@ -1,4 +1,4 @@
-"""Thin Python interface to the CPU Rust hologram refocusing engine."""
+"""Thin Python interface to the Rust CPU and portable GPU refocusing engines."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from .preprocessing import CropRegion
 
 
 class Hologram:
-    """Prepare a hologram in Rust and refocus it on the CPU.
+    """Prepare a hologram in Rust and refocus it on the CPU or GPU.
 
     NumPy input produces NumPy output. CPU PyTorch input produces CPU PyTorch
     output when PyTorch is installed. Preprocessing, FFTs, transfer functions,
@@ -42,7 +42,7 @@ class Hologram:
         if not isinstance(self.threads, int) or self.threads < 1:
             raise ValueError("threads must be a positive integer")
         self._like = image
-        if is_torch(image):
+        if is_torch(image) and self.device == "cpu":
             self.device = image.device
         self.wavelength = wavelength
         self.pixel_pitch = pixel_pitch
@@ -63,13 +63,17 @@ class Hologram:
             threads=self.threads,
         )
         self.crop_region = CropRegion(*self._core.crop_region)
+        if self.device == "gpu":
+            self._core.enable_gpu()
         self.minimum_projection = None
         self.refocus(depth)
 
     @staticmethod
     def _select_device(device: Any) -> str:
+        if str(device) == "gpu":
+            return "gpu"
         if device is not None and str(device) not in {"cpu", "cpu:0"}:
-            raise ValueError("the Rust backend supports CPU devices only")
+            raise ValueError("select 'cpu' for CPU execution or 'gpu' for the portable GPU backend")
         return "cpu"
 
     def _coerce_depths(self, depth: Any) -> np.ndarray:
@@ -87,6 +91,12 @@ class Hologram:
     @property
     def padded_shape(self) -> tuple[int, int]:
         return tuple(self._core.padded_shape)
+
+    @property
+    def gpu_info(self) -> dict[str, str] | None:
+        """Return the selected hardware adapter and graphics API, if enabled."""
+        info = self._core.gpu_info
+        return None if info is None else {"adapter_name": info[0], "backend": info[1]}
 
     @property
     def raw_hologram(self):
@@ -109,13 +119,26 @@ class Hologram:
         return wrap(self._core.unit_kernel, self._like)
 
     def refocus(self, depth: Any):
-        """Return an independent amplitude image or a stack of depth images."""
+        """Return host amplitude images, including GPU readback when enabled."""
         depths = self._coerce_depths(depth)
         self.current_depths = wrap(depths.copy(), self._like)
         result = self._core.refocus(depths.tolist())
         if depths.size == 1:
             result = result[0]
         self.refocused_hologram = wrap(result, self._like)
+        return self.refocused_hologram
+
+    def refocus_gpu(self, depth: Any):
+        """Return an independent GPU-resident image for one depth.
+
+        Call ``synchronize()`` to wait for completion without downloading it,
+        or ``to_numpy()`` to wait and copy the image to host memory.
+        """
+        depths = self._coerce_depths(depth)
+        if depths.size != 1:
+            raise ValueError("refocus_gpu takes one depth; use refocus for a host stack")
+        self.current_depths = wrap(depths.copy(), self._like)
+        self.refocused_hologram = self._core.refocus_gpu(float(depths[0]))
         return self.refocused_hologram
 
     def minimum_amplitude_projection(

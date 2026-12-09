@@ -1,0 +1,265 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-09T00:06:26.951065+00:00",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "depths_m": [
+    0.005,
+    0.01,
+    0.015
+  ],
+  "git": {
+    "commit": "2373449411897b990a089230c54ed18d7d20aa2d",
+    "working_tree_dirty": true
+  },
+  "normalized_rmse_limit": 0.0001,
+  "max_absolute_error_limit": 0.001,
+  "backend_process_isolation": true,
+  "backends": {
+    "rust_cpu": {
+      "backend": "rust_cpu",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0",
+        "holorefocus": "0.1.0"
+      },
+      "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+      "outputs": [
+        {
+          "depth_m": 0.005,
+          "filename": "rust_cpu_0.npy"
+        },
+        {
+          "depth_m": 0.01,
+          "filename": "rust_cpu_1.npy"
+        },
+        {
+          "depth_m": 0.015,
+          "filename": "rust_cpu_2.npy"
+        }
+      ],
+      "device": "cpu",
+      "original_shape": [
+        5000,
+        4000
+      ],
+      "padded_shape": [
+        16384,
+        16384
+      ]
+    },
+    "rust_gpu": {
+      "backend": "rust_gpu",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0",
+        "holorefocus": "0.1.0"
+      },
+      "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+      "outputs": [
+        {
+          "depth_m": 0.005,
+          "filename": "rust_gpu_0.npy"
+        },
+        {
+          "depth_m": 0.01,
+          "filename": "rust_gpu_1.npy"
+        },
+        {
+          "depth_m": 0.015,
+          "filename": "rust_gpu_2.npy"
+        }
+      ],
+      "device": "gpu",
+      "gpu_info": {
+        "adapter_name": "Apple M4 Max",
+        "backend": "Metal"
+      },
+      "original_shape": [
+        5000,
+        4000
+      ],
+      "padded_shape": [
+        16384,
+        16384
+      ]
+    },
+    "python_gpu": {
+      "backend": "python_gpu",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0",
+        "holorefocus": "0.1.0"
+      },
+      "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+      "outputs": [
+        {
+          "depth_m": 0.005,
+          "filename": "python_gpu_0.npy"
+        },
+        {
+          "depth_m": 0.01,
+          "filename": "python_gpu_1.npy"
+        },
+        {
+          "depth_m": 0.015,
+          "filename": "python_gpu_2.npy"
+        }
+      ],
+      "gpu_name": "Apple GPU via MPS",
+      "device": "mps",
+      "original_shape": [
+        5000,
+        4000
+      ],
+      "padded_shape": [
+        16384,
+        16384
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "rust_cpu",
+      "required": true,
+      "depth_m": 0.005,
+      "finite": true,
+      "rmse": 2.2994530962874517e-08,
+      "reference_rms": 0.21587265752028822,
+      "normalized_rmse": 1.0651895996005625e-07,
+      "max_absolute_error": 2.980232238769531e-07,
+      "passed": true
+    },
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "rust_cpu",
+      "required": true,
+      "depth_m": 0.01,
+      "finite": true,
+      "rmse": 2.2767691706281016e-08,
+      "reference_rms": 0.2087728159787554,
+      "normalized_rmse": 1.0905486712694358e-07,
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true
+    },
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "rust_cpu",
+      "required": true,
+      "depth_m": 0.015,
+      "finite": true,
+      "rmse": 2.2193013709836082e-08,
+      "reference_rms": 0.1993066267083775,
+      "normalized_rmse": 1.1135110797047692e-07,
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true
+    },
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "python_gpu",
+      "required": true,
+      "depth_m": 0.005,
+      "finite": true,
+      "rmse": 1.671554338858599e-07,
+      "reference_rms": 0.2158725159667617,
+      "normalized_rmse": 7.743247589313182e-07,
+      "max_absolute_error": 1.3709068298339844e-06,
+      "passed": true
+    },
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "python_gpu",
+      "required": true,
+      "depth_m": 0.01,
+      "finite": true,
+      "rmse": 1.6581564533691637e-07,
+      "reference_rms": 0.2087726739248486,
+      "normalized_rmse": 7.942401762627452e-07,
+      "max_absolute_error": 1.0728836059570312e-06,
+      "passed": true
+    },
+    {
+      "actual_backend": "rust_gpu",
+      "reference_backend": "python_gpu",
+      "required": true,
+      "depth_m": 0.015,
+      "finite": true,
+      "rmse": 1.4543345999977528e-07,
+      "reference_rms": 0.1993064829299648,
+      "normalized_rmse": 7.296975886673981e-07,
+      "max_absolute_error": 8.940696716308594e-07,
+      "passed": true
+    },
+    {
+      "actual_backend": "python_gpu",
+      "reference_backend": "rust_cpu",
+      "required": false,
+      "depth_m": 0.005,
+      "finite": true,
+      "rmse": 1.5772342784170884e-07,
+      "reference_rms": 0.21587265752028822,
+      "normalized_rmse": 7.30631797715677e-07,
+      "max_absolute_error": 1.430511474609375e-06,
+      "passed": true
+    },
+    {
+      "actual_backend": "python_gpu",
+      "reference_backend": "rust_cpu",
+      "required": false,
+      "depth_m": 0.01,
+      "finite": true,
+      "rmse": 1.5604581571209338e-07,
+      "reference_rms": 0.2087728159787554,
+      "normalized_rmse": 7.474431715668026e-07,
+      "max_absolute_error": 1.0132789611816406e-06,
+      "passed": true
+    },
+    {
+      "actual_backend": "python_gpu",
+      "reference_backend": "rust_cpu",
+      "required": false,
+      "depth_m": 0.015,
+      "finite": true,
+      "rmse": 1.5544694123500087e-07,
+      "reference_rms": 0.1993066267083775,
+      "normalized_rmse": 7.799386493177095e-07,
+      "max_absolute_error": 9.5367431640625e-07,
+      "passed": true
+    }
+  ],
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "passed": true,
+  "completed_utc": "2026-12-09T00:06:32.622323+00:00"
+}

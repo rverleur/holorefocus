@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "holorefocus"
 version = "0.1.0"
-description = "CPU Rust kernels with a thin Python API for Rayleigh-Sommerfeld hologram refocusing."
+description = "Rust CPU and portable GPU hologram refocusing with a thin Python API."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

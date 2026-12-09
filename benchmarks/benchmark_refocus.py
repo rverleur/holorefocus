@@ -130,8 +130,9 @@ def benchmark(
     """Measure one backend in this process and save every completed trial.
 
     ``backend`` is ``"python"`` for the unchanged PyTorch CPU reference,
-    ``"python_gpu"`` for its automatically selected GPU, or ``"rust"``
-    for the installed holorefocus implementation. Use a fresh
+    ``"python_gpu"`` for its automatically selected GPU, ``"rust"`` for
+    Rust CPU, or ``"rust_gpu"`` for portable GPU execution. The GPU backends
+    also accept a ``_host`` suffix to include output readback. Use a fresh
     interpreter for every invocation so thread settings and peak RSS describe
     that backend alone. The Rust constructor receives ``threads`` explicitly.
     """
@@ -139,8 +140,8 @@ def benchmark(
         config = BenchmarkConfig()
     elif isinstance(config, dict):
         config = BenchmarkConfig(**config)
-    if backend not in {"python", "python_gpu", "rust"}:
-        raise ValueError("backend must be 'python', 'python_gpu', or 'rust'")
+    if backend not in {"python", "python_gpu", "python_gpu_host", "rust", "rust_gpu", "rust_gpu_host"}:
+        raise ValueError("unknown benchmark backend")
     if min(config.height, config.width, config.threads, config.interop_threads,
            config.trials, config.depth_count, config.bootstrap_samples) < 1:
         raise ValueError("dimensions, thread counts, and trial counts must be positive")
@@ -191,7 +192,7 @@ def benchmark(
             "device": "cpu",
         }
         synchronize = lambda: None
-        if backend in {"python", "python_gpu"}:
+        if backend in {"python", "python_gpu", "python_gpu_host"}:
             import torch
 
             torch.set_num_threads(config.threads)
@@ -202,7 +203,7 @@ def benchmark(
             }
             constructor_options["image"] = torch.from_numpy(image)
             hologram_class = _reference_class()
-            if backend == "python_gpu":
+            if backend.startswith("python_gpu"):
                 device = hologram_class._select_device(None)
                 if device.type == "cpu":
                     raise RuntimeError("No supported PyTorch GPU is available")
@@ -219,12 +220,22 @@ def benchmark(
                     "public Hologram.refocus call synchronized before and after; "
                     "output remains on GPU, as in the existing API"
                 )
+                if backend.endswith("_host"):
+                    report["timing_scope"] = "public PyTorch refocus plus synchronized CPU NumPy readback"
         else:
             from holorefocus import Hologram
 
             hologram_class = Hologram
             constructor_options["threads"] = config.threads
             report["requested_rust_threads"] = config.threads
+            if backend.startswith("rust_gpu"):
+                constructor_options["device"] = "gpu"
+                report["device"] = "gpu"
+                report["timing_scope"] = (
+                    "public Rust refocus plus synchronized NumPy readback"
+                    if backend.endswith("_host") else
+                    "public Rust refocus_gpu plus completion wait; cropped output remains on GPU"
+                )
 
         report["status"] = "constructing"
         _checkpoint(output_path, report)
@@ -236,6 +247,10 @@ def benchmark(
         report["constructor_seconds"] = (time.perf_counter_ns() - started) / 1e9
         report["original_shape"] = list(hologram.original_shape)
         report["padded_shape"] = list(hologram.padded_shape)
+        if backend.startswith("rust_gpu"):
+            report["gpu_info"] = hologram.gpu_info
+            if report["gpu_info"] is None:
+                raise AssertionError("Rust GPU benchmark did not select a hardware GPU")
         _checkpoint(output_path, report)
         print(
             f"{backend}: constructor {report['constructor_seconds']:.3f}s; "
@@ -254,7 +269,13 @@ def benchmark(
                 depth = depths[trial % len(depths)]
                 synchronize()
                 started = time.perf_counter_ns()
-                result = hologram.refocus(depth)
+                if backend == "rust_gpu":
+                    result = hologram.refocus_gpu(depth)
+                    result.synchronize()
+                else:
+                    result = hologram.refocus(depth)
+                    if backend == "python_gpu_host":
+                        result = result.cpu().numpy()
                 synchronize()
                 seconds = (time.perf_counter_ns() - started) / 1e9
                 shape = list(result.shape)
@@ -291,12 +312,15 @@ def benchmark(
 
 if __name__ == "__main__":
     # Change these values in your IDE, and run each backend in a fresh process.
-    backend = "python_gpu"
+    backend = "rust_gpu"
     config = BenchmarkConfig()
     output_name = {
         "python": "python_baseline.json",
-        "python_gpu": "python_gpu.json",
+        "python_gpu": "python_gpu_current.json",
+        "python_gpu_host": "python_gpu_host.json",
         "rust": "rust_cpu.json",
+        "rust_gpu": "rust_gpu.json",
+        "rust_gpu_host": "rust_gpu_host.json",
     }[backend]
     output_path = Path(__file__).resolve().parent / "results" / output_name
     benchmark(backend, output_path, config)
