@@ -42,6 +42,7 @@ def build(torch_directory=None, output_directory=None, compiler="/usr/bin/clang+
         str(source_directory / "holorefocus_torch.cpp"),
         "-L", str(library_directory), "-ltorch", "-ltorch_cpu", "-lc10",
         f"-Wl,-rpath,{library_directory}",
+        "-Wl,-headerpad_max_install_names",
         "-Wl,-install_name,@rpath/libholorefocus_torch.dylib",
         "-o", str(output),
     ]

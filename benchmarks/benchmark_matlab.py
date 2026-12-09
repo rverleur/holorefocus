@@ -191,6 +191,10 @@ def benchmark_matlab(
                         for path in root.joinpath('matlab/build').glob(pattern)
                     })
                 }
+                if backend == "matlab_libtorch_mex":
+                    manifest = root / "matlab/build/torch_runtime_manifest.json"
+                    report["native_runtime_manifest"] = json.loads(manifest.read_text())
+                    report["native_runtime_manifest_sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
                 report["summary"] = _summarize([row["seconds"] for row in report["measurements"]], config)
                 report['validation_reference'] = reference_metadata
                 report["validation"] = []

@@ -21,6 +21,11 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
+#ifdef __APPLE__
+#include <dlfcn.h>
+#include <mach-o/dyld.h>
+#endif
 
 namespace {
 
@@ -230,6 +235,30 @@ mxArray* fixed_string(const char (&value)[Size]) {
     return mxCreateString(text.c_str());
 }
 
+mxArray* openmp_libraries() {
+    std::vector<std::string> paths;
+#ifdef __APPLE__
+    for (uint32_t index = 0; index < _dyld_image_count(); ++index) {
+        const char* name = _dyld_get_image_name(index);
+        if (name && std::string(name).find("libomp.dylib") != std::string::npos)
+            paths.emplace_back(name);
+    }
+#endif
+    ArrayPtr output(mxCreateCellMatrix(1, paths.size()));
+    for (size_t index = 0; index < paths.size(); ++index)
+        mxSetCell(output.get(), index, mxCreateString(paths[index].c_str()));
+    return output.release();
+}
+
+std::string native_library_path() {
+#ifdef __APPLE__
+    Dl_info info{};
+    if (dladdr(reinterpret_cast<const void*>(&holorefocus_torch_info), &info) && info.dli_fname)
+        return info.dli_fname;
+#endif
+    return {};
+}
+
 void dispatch(int nlhs, mxArray* plhs[], int nrhs, const mxArray* prhs[]) {
     require(nrhs >= 1, "First argument must be create, refocus, info, destroy, or destroy_all");
     if (!exit_registered) {
@@ -285,8 +314,9 @@ void dispatch(int nlhs, mxArray* plhs[], int nrhs, const mxArray* prhs[]) {
         const HolorefocusTorchInfo info = engine_info(engine);
         const char* names[] = {"original_shape", "padded_shape", "threads", "device",
             "backend", "adapter_name", "strategy", "fft_strategy", "crop_strategy",
-            "abi_version", "input_layout", "output_layout"};
-        ArrayPtr output(mxCreateStructMatrix(1, 1, 12, names));
+            "abi_version", "input_layout", "output_layout", "openmp_libraries",
+            "native_library_path", "runtime_manifest"};
+        ArrayPtr output(mxCreateStructMatrix(1, 1, 15, names));
         mxSetField(output.get(), 0, "original_shape", shape_array(info.height, info.width));
         mxSetField(output.get(), 0, "padded_shape", shape_array(info.padded_height, info.padded_width));
         mxSetField(output.get(), 0, "threads", mxCreateDoubleScalar(info.threads));
@@ -299,6 +329,13 @@ void dispatch(int nlhs, mxArray* plhs[], int nrhs, const mxArray* prhs[]) {
         mxSetField(output.get(), 0, "abi_version", mxCreateDoubleScalar(info.abi_version));
         mxSetField(output.get(), 0, "input_layout", mxCreateString("column_major"));
         mxSetField(output.get(), 0, "output_layout", mxCreateString("column_major"));
+        mxSetField(output.get(), 0, "openmp_libraries", openmp_libraries());
+        const std::string library_path = native_library_path();
+        mxSetField(output.get(), 0, "native_library_path", mxCreateString(library_path.c_str()));
+        const size_t separator = library_path.find_last_of('/');
+        const std::string manifest_path = separator == std::string::npos ? std::string() :
+            library_path.substr(0, separator + 1) + "torch_runtime_manifest.json";
+        mxSetField(output.get(), 0, "runtime_manifest", mxCreateString(manifest_path.c_str()));
         plhs[0] = output.release();
         return;
     }

@@ -5,8 +5,10 @@ function mexPath = build_torch_mex(rebuildNative)
 %   links native LibTorch and never loads or embeds a Python interpreter.
 %   build_torch_mex(false) reuses an already-built native/torch_backend library.
 %
-%   This prototype's GPU device is Apple MPS. Its runtime library search path
-%   points to the installed torch libraries; rebuild after moving that install.
+%   This prototype's GPU device is Apple MPS. A private LibTorch copy in
+%   matlab/build uses this MATLAB release's OpenMP runtime, avoiding a second
+%   incompatible runtime. Installed torch/cache files are never modified.
+%   Rebuild for another MATLAB release; the runtime manifest records linkage.
 
 if nargin < 1
     rebuildNative = true;
@@ -28,8 +30,8 @@ clear holorefocus_torch_mex
 if ~isfolder(buildDirectory)
     mkdir(buildDirectory);
 end
+executable = fullfile(project, '.venv', 'bin', 'python');
 if rebuildNative
-    executable = fullfile(project, '.venv', 'bin', 'python');
     command = shellQuote(executable) + " " + shellQuote(fullfile(nativeDirectory, 'build.py'));
     [status, output] = system(command);
     fprintf('%s', output);
@@ -41,7 +43,17 @@ sourceLibrary = fullfile(nativeDirectory, 'build', 'libholorefocus_torch.dylib')
 assert(isfile(sourceLibrary), 'Build the native LibTorch library first.');
 manifest = jsondecode(fileread(fullfile(nativeDirectory, 'build', 'build_manifest.json')));
 deploymentFlag = ['-mmacosx-version-min=' manifest.macos_deployment_target];
-copyfile(sourceLibrary, fullfile(buildDirectory, 'libholorefocus_torch.dylib'), 'f');
+pythonCode = "import os,sys; sys.path.insert(0,os.environ['HOLOREFOCUS_TORCH_PROJECT']); " + ...
+    "from native.torch_backend.prepare_matlab_runtime import prepare_matlab_runtime; " + ...
+    "prepare_matlab_runtime(os.environ['HOLOREFOCUS_TORCH_MATLAB_ROOT'])";
+command = "HOLOREFOCUS_TORCH_PROJECT=" + shellQuote(project) + ...
+    " HOLOREFOCUS_TORCH_MATLAB_ROOT=" + shellQuote(matlabroot) + " " + ...
+    shellQuote(executable) + " -c " + shellQuote(pythonCode);
+[status, output] = system(command);
+fprintf('%s', output);
+if status ~= 0
+    error('holorefocus:BuildFailed', 'MATLAB LibTorch runtime preparation failed: %s', output);
+end
 mex('-R2018a', '-O', ['-I' nativeDirectory], ...
     '-outdir', buildDirectory, '-output', 'holorefocus_torch_mex', ...
     fullfile(directory, 'holorefocus_torch_mex.cpp'), ...
