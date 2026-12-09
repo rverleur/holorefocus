@@ -26,6 +26,12 @@ from typing import Any
 
 import numpy as np
 
+GPU_ENVIRONMENT_KEYS = (
+    "HOLOREFOCUS_GPU_FFT", "HOLOREFOCUS_GPU_CROP", "HOLOREFOCUS_GPU_AXIS",
+    "HOLOREFOCUS_GPU_TRANSFER", "HOLOREFOCUS_GPU_LOCAL", "HOLOREFOCUS_GPU_READBACK",
+    "HOLOREFOCUS_GPU_PROJECTION",
+)
+
 try:
     import resource
 except ImportError:  # Windows does not expose the Unix resource module.
@@ -175,6 +181,7 @@ def benchmark(
     if backend not in {
         "python", "python_gpu", "python_gpu_host", "rust", "rust_gpu", "rust_gpu_host",
         "python_optimized", "python_gpu_optimized", "python_gpu_optimized_host",
+        "libtorch_gpu", "libtorch_gpu_host",
     }:
         raise ValueError("unknown benchmark backend")
     python_options = _checked_python_options(python_options)
@@ -206,13 +213,17 @@ def benchmark(
         "optimized_python_sha256": hashlib.sha256(
             (reference_dir.parent / "python_optimized.py").read_bytes()
         ).hexdigest() if "optimized" in backend else None,
+        "rust_source_sha256": {
+            str(path.relative_to(reference_dir.parents[1])): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(reference_dir.parents[1].joinpath("rust/src").rglob("*.rs"))
+        } if backend.startswith("rust") else None,
         "timing_scope": "synchronous public Hologram.refocus call, including returned output",
         "device": "cpu",
         "input_dtype": "float32",
         "complex_dtype": "complex64",
         "strategy_environment": {
             key: os.environ.get(key)
-            for key in ("HOLOREFOCUS_GPU_FFT", "HOLOREFOCUS_GPU_CROP")
+            for key in GPU_ENVIRONMENT_KEYS
         },
         "warmups": [],
         "measurements": [],
@@ -269,6 +280,26 @@ def benchmark(
                 )
                 if backend.endswith("_host"):
                     report["timing_scope"] = "public PyTorch refocus plus synchronized CPU NumPy readback"
+        elif backend.startswith("libtorch"):
+            from native.torch_backend.ctypes_backend import Session
+
+            hologram_class = Session
+            constructor_options.pop("depth")
+            constructor_options.update(device="gpu", threads=config.threads, interop_threads=config.interop_threads)
+            report["device"] = "mps"
+            report["timing_scope"] = (
+                "native LibTorch C ABI call with GPU completion and host NumPy output"
+                if backend.endswith("_host") else
+                "native LibTorch C ABI call with GPU completion; output retained in native engine"
+            )
+            native_directory = Path(__file__).resolve().parents[1] / "native/torch_backend"
+            report["native_source_sha256"] = {
+                path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                for path in sorted(native_directory.iterdir()) if path.suffix in {".cpp", ".h", ".py"}
+            }
+            library = native_directory / "build/libholorefocus_torch.dylib"
+            if library.exists():
+                report["native_library_sha256"] = hashlib.sha256(library.read_bytes()).hexdigest()
         else:
             from holorefocus import Hologram
 
@@ -296,6 +327,9 @@ def benchmark(
         report["padded_shape"] = list(hologram.padded_shape)
         if "optimized" in backend:
             report["python_optimization"] = hologram.optimization_info
+        if backend.startswith("libtorch"):
+            report["native_info"] = hologram.info()
+            report["python_torch_imported"] = "torch" in sys.modules
         if backend.startswith("rust_gpu"):
             report["gpu_info"] = hologram.gpu_info
             if report["gpu_info"] is None:
@@ -318,7 +352,12 @@ def benchmark(
                 depth = depths[trial % len(depths)]
                 synchronize()
                 started = time.perf_counter_ns()
-                if backend == "rust_gpu":
+                if backend == "libtorch_gpu":
+                    hologram.refocus_resident(depth)
+                    result = None
+                elif backend == "libtorch_gpu_host":
+                    result = hologram.refocus_host(depth)
+                elif backend == "rust_gpu":
                     result = hologram.refocus_gpu(depth)
                     result.synchronize()
                 else:
@@ -327,7 +366,7 @@ def benchmark(
                         result = result.cpu().numpy()
                 synchronize()
                 seconds = (time.perf_counter_ns() - started) / 1e9
-                shape = list(result.shape)
+                shape = list(hologram.original_shape if result is None else result.shape)
                 if shape != [config.height, config.width]:
                     raise AssertionError(f"Unexpected output shape {shape}")
                 del result
@@ -375,6 +414,8 @@ if __name__ == "__main__":
         "python_optimized": "python_cpu_pruned.json",
         "python_gpu_optimized": "python_gpu_pruned.json",
         "python_gpu_optimized_host": "python_gpu_pruned_host.json",
+        "libtorch_gpu": "libtorch_gpu.json",
+        "libtorch_gpu_host": "libtorch_gpu_host.json",
     }[backend]
     output_path = Path(__file__).resolve().parent / "results" / output_name
     benchmark(backend, output_path, config, python_options=python_options)

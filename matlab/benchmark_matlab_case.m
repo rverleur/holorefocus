@@ -41,6 +41,9 @@ try
             adapter = @holorefocus_python_mex;
         case 'matlab_rust_mex'
             adapter = @holorefocus_mex;
+        case 'matlab_libtorch_mex'
+            adapter = @holorefocus_torch_mex;
+            options.interop_threads = config.interop_threads;
         otherwise
             error('holorefocus:backend', 'Unknown MATLAB benchmark backend.');
     end
@@ -67,7 +70,7 @@ try
         assert(isequal(report.padded_shape, double(request.expected_padded_shape(:).')), ...
             'Engine padded shape differs from the Python reference.');
     end
-    if strcmp(request.backend, 'matlab_rust_mex')
+    if ismember(request.backend, {'matlab_rust_mex', 'matlab_libtorch_mex'})
         environment = pyenv;
         report.python_environment_status = char(environment.Status);
     end

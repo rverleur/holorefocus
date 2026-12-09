@@ -173,7 +173,9 @@ def benchmark_matlab(
                         root / "benchmarks/benchmark_matlab.py", root / "benchmarks/matlab_bridge.py",
                         root / "benchmarks/python_optimized.py",
                         root / 'Cargo.toml', root / 'rust/include/holorefocus.h',
-                        *root.joinpath("rust/src").glob("*.rs"),
+                        *root.joinpath("rust/src").rglob("*.rs"),
+                        *root.joinpath("native/torch_backend").glob("*.cpp"),
+                        *root.joinpath("native/torch_backend").glob("*.h"),
                     ])
                 }
                 report['compiled_artifact_sha256'] = {

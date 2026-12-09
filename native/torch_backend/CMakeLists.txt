@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(holorefocus_torch LANGUAGES CXX)
+find_package(Torch REQUIRED)
+add_library(holorefocus_torch SHARED holorefocus_torch.cpp)
+target_compile_features(holorefocus_torch PRIVATE cxx_std_20)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${TORCH_CXX_FLAGS}")
+target_link_libraries(holorefocus_torch PRIVATE "${TORCH_LIBRARIES}")
+set_target_properties(holorefocus_torch PROPERTIES CXX_VISIBILITY_PRESET hidden)
