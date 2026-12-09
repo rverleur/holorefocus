@@ -7,9 +7,14 @@
 
 use std::borrow::Cow;
 use std::sync::mpsc;
+use std::sync::Arc;
 
 use num_complex::Complex32;
+use rayon::prelude::*;
 use wgpu::util::DeviceExt;
+
+mod projection;
+mod readback;
 
 type GpuResult<T> = Result<T, String>;
 type Crop = (usize, usize, usize, usize);
@@ -55,6 +60,47 @@ fn initialized(
         contents: bytes,
         usage,
     })
+}
+
+/// Reorder immutable caches once during setup when x is the first FFT axis.
+fn initialized_ordered<T: bytemuck::Pod + Default + Send + Sync>(
+    device: &wgpu::Device,
+    name: &str,
+    values: &[T],
+    height: usize,
+    width: usize,
+    transpose: bool,
+) -> GpuResult<wgpu::Buffer> {
+    if !transpose {
+        return Ok(initialized(
+            device,
+            name,
+            bytemuck::cast_slice(values),
+            wgpu::BufferUsages::STORAGE,
+        ));
+    }
+    let mut reordered = crate::core::zeros::<T>(values.len())?;
+    const TILE: usize = 32;
+    reordered
+        .par_chunks_mut(height * TILE)
+        .enumerate()
+        .for_each(|(block, columns)| {
+            let first_col = block * TILE;
+            let columns_in_block = columns.len() / height;
+            for first_row in (0..height).step_by(TILE) {
+                for col in 0..columns_in_block {
+                    for row in first_row..(first_row + TILE).min(height) {
+                        columns[col * height + row] = values[row * width + first_col + col];
+                    }
+                }
+            }
+        });
+    Ok(initialized(
+        device,
+        name,
+        bytemuck::cast_slice(&reordered),
+        wgpu::BufferUsages::STORAGE,
+    ))
 }
 
 fn storage(
@@ -137,6 +183,7 @@ pub struct GpuOutput {
     submission: wgpu::SubmissionIndex,
     height: usize,
     width: usize,
+    readback_pool: Arc<readback::ReadbackPool>,
 }
 
 impl GpuOutput {
@@ -153,51 +200,6 @@ impl GpuOutput {
             .map_err(|e| format!("GPU synchronization failed: {e}"))?;
         Ok(())
     }
-
-    /// Explicit GPU-to-host transfer, deliberately separate from resident work.
-    pub fn readback(&self) -> GpuResult<Vec<f32>> {
-        let bytes = (self.height * self.width * 4) as u64;
-        let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("holorefocus readback"),
-            size: bytes,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("holorefocus readback encoder"),
-            });
-        encoder.copy_buffer_to_buffer(&self.buffer, 0, &staging, 0, bytes);
-        let submission = self
-            .queue
-            .submit([encoder.finish()])
-            .ok_or("GPU command submission failed")?;
-        let (sender, receiver) = mpsc::sync_channel(1);
-        staging
-            .slice(..)
-            .map_async(wgpu::MapMode::Read, move |result| {
-                let _ = sender.send(result);
-            });
-        self.device
-            .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
-                timeout: None,
-            })
-            .map_err(|e| format!("GPU readback synchronization failed: {e}"))?;
-        receiver
-            .recv()
-            .map_err(|e| e.to_string())?
-            .map_err(|e| format!("GPU readback mapping failed: {e}"))?;
-        let mapped = staging
-            .slice(..)
-            .get_mapped_range()
-            .map_err(|e| format!("GPU mapped range unavailable: {e}"))?;
-        let values = bytemuck::cast_slice::<u8, f32>(&mapped).to_vec();
-        drop(mapped);
-        staging.unmap();
-        Ok(values)
-    }
 }
 
 pub struct GpuEngine {
@@ -207,7 +209,7 @@ pub struct GpuEngine {
     backend_name: String,
     output_shape: (usize, usize),
     phase_params: wgpu::Buffer,
-    phase_dispatch: Dispatch,
+    phase_dispatch: Option<Dispatch>,
     fft_dispatches: Vec<Dispatch>,
     crop_pipeline: wgpu::ComputePipeline,
     crop_params: wgpu::Buffer,
@@ -216,6 +218,8 @@ pub struct GpuEngine {
     max_coefficient: f32,
     fft_strategy: String,
     crop_strategy: String,
+    readback_pool: Arc<readback::ReadbackPool>,
+    projection: Option<projection::ProjectionState>,
 }
 
 impl GpuEngine {
@@ -254,9 +258,53 @@ impl GpuEngine {
         }
         let pruned = crop_mode == "pruned";
         let fused = fft_mode == "fused";
-        let transformed_rows = if pruned { bottom - top } else { height };
-        let transpose_start = if pruned { top } else { 0 };
-        let output_top = if pruned { 0 } else { top };
+        let local_limit = std::env::var("HOLOREFOCUS_GPU_LOCAL").unwrap_or_else(|_| "1024".into());
+        let local_limit = match local_limit.as_str() {
+            "256" => 256,
+            "512" => 512,
+            "1024" => 1024,
+            _ => return Err("HOLOREFOCUS_GPU_LOCAL must be '256', '512' or '1024'".into()),
+        };
+        let axis_mode = std::env::var("HOLOREFOCUS_GPU_AXIS").unwrap_or_else(|_| "auto".into());
+        let passes = |length: usize| -> u64 {
+            if length == 1 {
+                0
+            } else if fused && length <= 16_384 {
+                if length <= local_limit {
+                    1
+                } else {
+                    2
+                }
+            } else {
+                length.trailing_zeros().div_ceil(2) as u64
+            }
+        };
+        let work = |first: usize, second: usize, kept: usize| -> u64 {
+            count as u64 * passes(first) + (kept * second) as u64 * (1 + passes(second))
+        };
+        let x_first = match axis_mode.as_str() {
+            "x" => true,
+            "y" => false,
+            "auto" => {
+                work(width, height, if pruned { right - left } else { width })
+                    < work(height, width, if pruned { bottom - top } else { height })
+            }
+            _ => return Err("HOLOREFOCUS_GPU_AXIS must be 'auto', 'x' or 'y'".into()),
+        };
+        let (first_length, second_length, first_start, first_extent) = if x_first {
+            (width, height, left, right - left)
+        } else {
+            (height, width, top, bottom - top)
+        };
+        let transformed_rows = if pruned { first_extent } else { first_length };
+        let transpose_start = if pruned { first_start } else { 0 };
+        let transfer_mode =
+            std::env::var("HOLOREFOCUS_GPU_TRANSFER").unwrap_or_else(|_| "separate".into());
+        if !matches!(transfer_mode.as_str(), "separate" | "fused") {
+            return Err("HOLOREFOCUS_GPU_TRANSFER must be 'separate' or 'fused'".into());
+        }
+        let fused_transfer =
+            transfer_mode == "fused" && fused && first_length > 1 && first_length <= 16_384;
         let plane_bytes = count as u64 * 8;
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::METAL | wgpu::Backends::VULKAN | wgpu::Backends::DX12,
@@ -303,18 +351,22 @@ impl GpuEngine {
         .map_err(|e| format!("could not create GPU device: {e}"))?;
         let validation = device.push_error_scope(wgpu::ErrorFilter::Validation);
 
-        let spectrum = initialized(
+        let spectrum = initialized_ordered(
             &device,
             "cached spectrum",
-            bytemuck::cast_slice(spectrum_transposed),
-            wgpu::BufferUsages::STORAGE,
-        );
-        let coefficients = initialized(
+            spectrum_transposed,
+            width,
+            height,
+            x_first,
+        )?;
+        let coefficients = initialized_ordered(
             &device,
             "cached kernel coefficients",
-            bytemuck::cast_slice(coefficients_transposed),
-            wgpu::BufferUsages::STORAGE,
-        );
+            coefficients_transposed,
+            width,
+            height,
+            x_first,
+        )?;
         let phase_lut = initialized(
             &device,
             "exact float32 phase rotations",
@@ -336,7 +388,8 @@ impl GpuEngine {
             ),
         ];
 
-        let phase_pipeline = pipeline(&device, "transfer multiplication", TRANSFER_SHADER, "main");
+        let phase_source = TRANSFER_SHADER.replace("// PHASE_ROTATION", PHASE_ROTATION);
+        let phase_pipeline = pipeline(&device, "transfer multiplication", &phase_source, "main");
         let (phase_x, phase_y, phase_stride) = dispatch_1d(count as u32, max_groups);
         let phase_params = initialized(
             &device,
@@ -344,7 +397,7 @@ impl GpuEngine {
             bytemuck::cast_slice(&[0u32, count as u32, phase_stride, 0]),
             wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         );
-        let phase_dispatch = Dispatch {
+        let phase_dispatch = (!fused_transfer).then(|| Dispatch {
             label: "transfer".into(),
             bindings: bind(
                 &device,
@@ -360,7 +413,7 @@ impl GpuEngine {
             ),
             pipeline: phase_pipeline,
             groups: (phase_x, phase_y, 1),
-        };
+        });
         let r4 = pipeline(&device, "radix4 inverse FFT", FFT_SHADER, "radix4");
         let r2 = pipeline(&device, "radix2 inverse FFT", FFT_SHADER, "radix2");
         let transpose_pipeline = pipeline(&device, "tiled FFT transpose", TRANSPOSE_SHADER, "main");
@@ -371,10 +424,12 @@ impl GpuEngine {
             &buffers,
             &r4,
             &r2,
-            height,
-            width,
-            "axis_y",
+            first_length,
+            second_length,
+            if x_first { "axis_x" } else { "axis_y" },
             fused,
+            local_limit,
+            fused_transfer.then_some((&spectrum, &coefficients, &phase_lut, &phase_params)),
             &mut current,
             &mut fft_dispatches,
         );
@@ -382,8 +437,8 @@ impl GpuEngine {
             &device,
             "transpose dimensions",
             bytemuck::cast_slice(&[
-                width as u32,
-                height as u32,
+                second_length as u32,
+                first_length as u32,
                 transpose_start as u32,
                 transformed_rows as u32,
             ]),
@@ -400,7 +455,7 @@ impl GpuEngine {
             pipeline: transpose_pipeline,
             groups: (
                 (transformed_rows as u32).div_ceil(16),
-                (width as u32).div_ceil(16),
+                (second_length as u32).div_ceil(16),
                 1,
             ),
         });
@@ -410,10 +465,12 @@ impl GpuEngine {
             &buffers,
             &r4,
             &r2,
-            width,
+            second_length,
             transformed_rows,
-            "axis_x",
+            if x_first { "axis_y" } else { "axis_x" },
             fused,
+            local_limit,
+            None,
             &mut current,
             &mut fft_dispatches,
         );
@@ -421,15 +478,24 @@ impl GpuEngine {
         let output_shape = (bottom - top, right - left);
         let output_pixels = output_shape.0 * output_shape.1;
         let (crop_x, crop_y, crop_stride) = dispatch_1d(output_pixels as u32, max_groups);
-        let crop_pipeline = pipeline(&device, "cropped amplitude", CROP_SHADER, "main");
+        let crop_pipeline = pipeline(
+            &device,
+            "cropped amplitude",
+            if x_first {
+                CROP_TRANSPOSE_SHADER
+            } else {
+                CROP_SHADER
+            },
+            "main",
+        );
         let crop_params = initialized(
             &device,
             "crop parameters",
             bytemuck::cast_slice(&[
                 height as u32,
                 width as u32,
-                output_top as u32,
-                left as u32,
+                if x_first || !pruned { top as u32 } else { 0 },
+                if !x_first || !pruned { left as u32 } else { 0 },
                 output_shape.0 as u32,
                 output_shape.1 as u32,
                 crop_stride,
@@ -452,14 +518,28 @@ impl GpuEngine {
             crop_pipeline,
             crop_params,
             crop_input: buffers[current].clone(),
-            crop_groups: (crop_x, crop_y, 1),
+            crop_groups: if x_first {
+                (
+                    (output_shape.0 as u32).div_ceil(16),
+                    (output_shape.1 as u32).div_ceil(16),
+                    1,
+                )
+            } else {
+                (crop_x, crop_y, 1)
+            },
             fft_strategy: format!(
-                "{}: axis_y={}, axis_x={}",
+                "{}: first={}, transfer={}, axis_y={}, axis_x={}",
                 fft_mode,
-                Self::axis_strategy(height, fused),
-                Self::axis_strategy(width, fused)
+                if x_first { "x" } else { "y" },
+                if fused_transfer { "fused" } else { "separate" },
+                Self::axis_strategy(height, fused, local_limit),
+                Self::axis_strategy(width, fused, local_limit)
             ),
-            crop_strategy: format!("{crop_mode}: second_axis_rows={transformed_rows}/{height}"),
+            crop_strategy: format!(
+                "{crop_mode}: second_axis_rows={transformed_rows}/{first_length}"
+            ),
+            readback_pool: Arc::new(readback::ReadbackPool::default()),
+            projection: None,
             max_coefficient: coefficients_transposed
                 .iter()
                 .map(|v| v.abs())
@@ -476,6 +556,8 @@ impl GpuEngine {
         rows: usize,
         axis_label: &str,
         fused: bool,
+        local_limit: usize,
+        transfer: Option<(&wgpu::Buffer, &wgpu::Buffer, &wgpu::Buffer, &wgpu::Buffer)>,
         current: &mut usize,
         dispatches: &mut Vec<Dispatch>,
     ) {
@@ -489,7 +571,7 @@ impl GpuEngine {
             if length == 1 {
                 return;
             }
-            let local_length = length.min(1024);
+            let local_length = length.min(local_limit);
             let factor = length / local_length;
             let parameters = initialized(
                 device,
@@ -497,25 +579,24 @@ impl GpuEngine {
                 bytemuck::cast_slice(&[length as u32, local_length as u32, rows as u32, 0]),
                 wgpu::BufferUsages::UNIFORM,
             );
-            let first = pipeline(
-                device,
-                "workgroup-local inverse FFT",
-                FUSED_LOCAL_SHADER,
-                "main",
-            );
+            let first_source = local_fft_shader(local_limit, transfer.is_some());
+            let first = pipeline(device, "workgroup-local inverse FFT", &first_source, "main");
+            let mut first_buffers = vec![
+                &buffers[*current],
+                &buffers[1 - *current],
+                &twiddle,
+                &parameters,
+            ];
+            if let Some((spectrum, coefficients, rotations, depth)) = transfer {
+                first_buffers[0] = spectrum;
+                first_buffers.extend([coefficients, rotations, depth]);
+            }
             dispatches.push(Dispatch {
-                label: format!("{axis_label}_local{local_length}_groups{factor}"),
-                bindings: bind(
-                    device,
-                    &first,
-                    "local FFT bindings",
-                    &[
-                        &buffers[*current],
-                        &buffers[1 - *current],
-                        &twiddle,
-                        &parameters,
-                    ],
+                label: format!(
+                    "{axis_label}_local{local_length}_groups{factor}{}",
+                    if transfer.is_some() { "_transfer" } else { "" }
                 ),
+                bindings: bind(device, &first, "local FFT bindings", &first_buffers),
                 pipeline: first,
                 groups: (factor as u32, rows as u32, 1),
             });
@@ -578,12 +659,12 @@ impl GpuEngine {
         }
     }
 
-    fn axis_strategy(length: usize, fused: bool) -> String {
+    fn axis_strategy(length: usize, fused: bool, local_limit: usize) -> String {
         if fused && length <= 16_384 {
             format!(
                 "local{}xregister{}",
-                length.min(1024),
-                length / length.min(1024)
+                length.min(local_limit),
+                length / length.min(local_limit)
             )
         } else {
             format!("global_radix4_2_length{length}")
@@ -633,7 +714,9 @@ impl GpuEngine {
             ),
             groups: self.crop_groups,
         };
-        let dispatches: Vec<&Dispatch> = std::iter::once(&self.phase_dispatch)
+        let dispatches: Vec<&Dispatch> = self
+            .phase_dispatch
+            .iter()
             .chain(self.fft_dispatches.iter())
             .chain(std::iter::once(&crop))
             .collect();
@@ -723,23 +806,45 @@ impl GpuEngine {
     }
 
     pub fn refocus(&mut self, depth: f32) -> GpuResult<GpuOutput> {
-        if !depth.is_finite() || !(self.max_coefficient * depth).is_finite() {
-            return Err("GPU refocus depth must produce a finite float32 phase".into());
-        }
-        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        self.queue
-            .write_buffer(&self.phase_params, 0, bytemuck::bytes_of(&depth));
         let output = storage(
             &self.device,
             "refocused crop",
             (self.output_shape.0 * self.output_shape.1 * 4) as u64,
             wgpu::BufferUsages::COPY_SRC,
         );
+        let submission = self.refocus_into(depth, &output)?;
+        Ok(GpuOutput {
+            device: self.device.clone(),
+            queue: self.queue.clone(),
+            buffer: output,
+            submission,
+            height: self.output_shape.0,
+            width: self.output_shape.1,
+            readback_pool: self.readback_pool.clone(),
+        })
+    }
+
+    /// Queue a complete refocus into caller-owned GPU storage, without readback.
+    /// Queue submissions order depth uniform updates and reuse of FFT workspace.
+    fn refocus_into(
+        &mut self,
+        depth: f32,
+        output: &wgpu::Buffer,
+    ) -> GpuResult<wgpu::SubmissionIndex> {
+        if !depth.is_finite() || !(self.max_coefficient * depth).is_finite() {
+            return Err("GPU refocus depth must produce a finite float32 phase".into());
+        }
+        if output.size() < (self.output_shape.0 * self.output_shape.1 * 4) as u64 {
+            return Err("GPU output buffer is too small".into());
+        }
+        let validation = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        self.queue
+            .write_buffer(&self.phase_params, 0, bytemuck::bytes_of(&depth));
         let crop_bindings = bind(
             &self.device,
             &self.crop_pipeline,
             "crop bindings",
-            &[&self.crop_input, &output, &self.crop_params],
+            &[&self.crop_input, output, &self.crop_params],
         );
         let mut encoder = self
             .device
@@ -751,7 +856,9 @@ impl GpuEngine {
                 label: Some("transfer, inverse FFT and amplitude"),
                 timestamp_writes: None,
             });
-            self.phase_dispatch.encode(&mut pass);
+            if let Some(phase) = &self.phase_dispatch {
+                phase.encode(&mut pass);
+            }
             for dispatch in &self.fft_dispatches {
                 dispatch.encode(&mut pass);
             }
@@ -766,16 +873,22 @@ impl GpuEngine {
         if let Some(error) = pollster::block_on(validation.pop()) {
             return Err(format!("GPU refocus validation failed: {error}"));
         }
-        Ok(GpuOutput {
-            device: self.device.clone(),
-            queue: self.queue.clone(),
-            buffer: output,
-            submission,
-            height: self.output_shape.0,
-            width: self.output_shape.1,
-        })
+        Ok(submission)
     }
 }
+
+const PHASE_ROTATION: &str = r#"
+fn phase_rotation(phase: f32) -> vec2<f32> {
+    let bits = bitcast<u32>(phase);
+    let exponent = (bits >> 23u) & 255u;
+    if exponent == 0u { return vec2<f32>(1.0, phase); }
+    let significand = (bits & 0x7fffffu) | 0x800000u;
+    let base = (exponent - 1u) * 8192u;
+    var rotation = multiply(rotations[base + (significand >> 12u)], rotations[base + 4096u + (significand & 4095u)]);
+    if (bits & 0x80000000u) != 0u { rotation.y = -rotation.y; }
+    return rotation;
+}
+"#;
 
 const TRANSFER_SHADER: &str = r#"
 struct Params { depth: f32, total: u32, dispatch_width: u32, unused: u32 }
@@ -787,16 +900,7 @@ struct Params { depth: f32, total: u32, dispatch_width: u32, unused: u32 }
 fn multiply(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(a.x*b.x - a.y*b.y, a.x*b.y + a.y*b.x);
 }
-fn phase_rotation(phase: f32) -> vec2<f32> {
-    let bits = bitcast<u32>(phase);
-    let exponent = (bits >> 23u) & 255u;
-    if exponent == 0u { return vec2<f32>(1.0, phase); }
-    let significand = (bits & 0x7fffffu) | 0x800000u;
-    let base = (exponent - 1u) * 8192u;
-    var rotation = multiply(rotations[base + (significand >> 12u)], rotations[base + 4096u + (significand & 4095u)]);
-    if (bits & 0x80000000u) != 0u { rotation.y = -rotation.y; }
-    return rotation;
-}
+// PHASE_ROTATION
 @compute @workgroup_size(256)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let index = gid.x + gid.y * params.dispatch_width;
@@ -896,6 +1000,34 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 "#;
 
+// x-first transforms finish in [cropped x][y] order. Tile the final amplitude
+// transpose so both source reads and row-major crop writes remain coalesced.
+const CROP_TRANSPOSE_SHADER: &str = r#"
+struct Params { height: u32, width: u32, top: u32, left: u32, output_height: u32, output_width: u32, dispatch_width: u32, unused: u32 }
+@group(0) @binding(0) var<storage, read> input_data: array<vec2<f32>>;
+@group(0) @binding(1) var<storage, read_write> output_data: array<f32>;
+@group(0) @binding(2) var<uniform> params: Params;
+var<workgroup> tile: array<f32,272>;
+@compute @workgroup_size(16,16)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_id) local: vec3<u32>) {
+    let y = group.x * 16u + local.x;
+    let x = group.y * 16u + local.y;
+    if y < params.output_height && x < params.output_width {
+        let value = input_data[(x+params.left)*params.height+y+params.top] / f32(params.height*params.width);
+        let scale = max(abs(value.x),abs(value.y));
+        var amplitude = 0.0;
+        if scale != 0.0 { amplitude = scale * length(value/scale); }
+        tile[local.y*17u+local.x] = amplitude;
+    }
+    workgroupBarrier();
+    let output_y = group.x * 16u + local.y;
+    let output_x = group.y * 16u + local.x;
+    if output_y < params.output_height && output_x < params.output_width {
+        output_data[output_y*params.output_width+output_x] = tile[local.x*17u+local.y];
+    }
+}
+"#;
+
 // A row of N values is factored as N=K*M. Workgroup g computes a K-point
 // inverse FFT of x[g+M*q] and stores A[g*K+k]. Two 1024-value local buffers
 // occupy 16 KiB, within WebGPU's portable workgroup-memory limit. The following
@@ -965,6 +1097,34 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_id) t
     }
 }
 "#;
+
+fn local_fft_shader(local_limit: usize, transfer: bool) -> String {
+    let source = FUSED_LOCAL_SHADER.replace("1024>", &format!("{local_limit}>"));
+    if !transfer {
+        return source;
+    }
+    let declarations = r#"
+struct PhaseParams { depth: f32, total: u32, dispatch_width: u32, unused: u32 }
+@group(0) @binding(4) var<storage, read> coefficients: array<f32>;
+@group(0) @binding(5) var<storage, read> rotations: array<vec2<f32>>;
+@group(0) @binding(6) var<uniform> phase_params: PhaseParams;
+"#;
+    let load = r#"
+fn propagated_load(index: u32) -> vec2<f32> {
+    let coefficient = coefficients[index];
+    let phase = coefficient * phase_params.depth;
+    var transfer: vec2<f32>;
+    if coefficient <= 0.0 { transfer = phase_rotation(phase); }
+    else { transfer = vec2<f32>(exp(phase), 0.0); }
+    return multiply(input_data[index], transfer);
+}
+"#;
+    let source = source.replace(
+        "input_data[row + group.x + q*factor]",
+        "propagated_load(row + group.x + q*factor)",
+    );
+    format!("{declarations}\n{source}\n{PHASE_ROTATION}\n{load}")
+}
 
 // Generate explicit scalar registers, rather than dynamically indexed private
 // arrays, so the compiler need not spill the small final FFT to device memory.

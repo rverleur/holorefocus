@@ -324,7 +324,7 @@ impl RefocusCore {
                             .ok_or("depth stack is too large")?,
                     )?;
                     for (depth, out) in depths.iter().zip(values.chunks_mut(plane)) {
-                        out.copy_from_slice(&engine.refocus(*depth)?.readback()?);
+                        engine.refocus(*depth)?.readback_into(out)?;
                     }
                     Ok(values)
                 } else {
@@ -361,6 +361,17 @@ impl RefocusCore {
                         return Err(
                             "projection needs finite depths and positive steps/batch_size".into(),
                         );
+                    }
+                    match std::env::var("HOLOREFOCUS_GPU_PROJECTION").as_deref() {
+                        Ok("readback") => {}
+                        Ok("device") | Err(_) => {
+                            return engine.project(min_depth, max_depth, steps)
+                        }
+                        Ok(_) => {
+                            return Err(
+                                "HOLOREFOCUS_GPU_PROJECTION must be 'device' or 'readback'".into()
+                            )
+                        }
                     }
                     let pixels = size(self.original_height, self.original_width)?;
                     let mut output =

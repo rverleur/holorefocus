@@ -451,14 +451,18 @@ pub unsafe extern "C" fn holorefocus_refocus(
             return Err(invalid("output buffer is smaller than height*width"));
         }
         let destination = slice::from_raw_parts_mut(output, pixels);
-        let values = if let Some(gpu) = state.gpu.as_mut() {
-            gpu.refocus(depth)
-                .and_then(|out| out.readback())
-                .map_err(runtime)?
-        } else {
-            let NativeEngine { pool, engine, .. } = &mut *state;
-            pool.install(|| engine.refocus(&[depth])).map_err(runtime)?
-        };
+        if let Some(gpu) = state.gpu.as_mut() {
+            let output = gpu.refocus(depth).map_err(runtime)?;
+            return output
+                .readback_with(|mapped| {
+                    state.pool.install(|| {
+                        write_layout(mapped, destination, state.height, state.width, layout)
+                    })
+                })
+                .map_err(runtime);
+        }
+        let NativeEngine { pool, engine, .. } = &mut *state;
+        let values = pool.install(|| engine.refocus(&[depth])).map_err(runtime)?;
         state
             .pool
             .install(|| write_layout(&values, destination, state.height, state.width, layout));
@@ -535,15 +539,17 @@ pub unsafe extern "C" fn holorefocus_output_read(
                 "destination buffer is smaller than the output shape",
             ));
         }
-        let values = output.readback().map_err(runtime)?;
-        write_layout(
-            &values,
-            slice::from_raw_parts_mut(destination, pixels),
-            height,
-            width,
-            layout,
-        );
-        Ok(())
+        output
+            .readback_with(|mapped| {
+                write_layout(
+                    mapped,
+                    slice::from_raw_parts_mut(destination, pixels),
+                    height,
+                    width,
+                    layout,
+                )
+            })
+            .map_err(runtime)
     })
 }
 

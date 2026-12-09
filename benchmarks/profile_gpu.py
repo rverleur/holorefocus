@@ -11,9 +11,9 @@ import numpy as np
 from holorefocus import Hologram
 
 if __package__:
-    from .benchmark_refocus import BenchmarkConfig, _git_metadata
+    from .benchmark_refocus import BenchmarkConfig, GPU_ENVIRONMENT_KEYS, _git_metadata
 else:
-    from benchmark_refocus import BenchmarkConfig, _git_metadata
+    from benchmark_refocus import BenchmarkConfig, GPU_ENVIRONMENT_KEYS, _git_metadata
 
 
 def profile(config, output_path, *, trials=5, depth=0.01):
@@ -36,7 +36,7 @@ def profile(config, output_path, *, trials=5, depth=0.01):
         "git": _git_metadata(), "gpu_info": hologram.gpu_info,
         "padded_shape": list(hologram.padded_shape),
         "strategy_environment": {
-            key: os.environ.get(key) for key in ("HOLOREFOCUS_GPU_FFT", "HOLOREFOCUS_GPU_CROP")
+            key: os.environ.get(key) for key in GPU_ENVIRONMENT_KEYS
         },
         "method": "GPU timestamps in separate passes; diagnostic, not comparable to public-call wall timings",
         "samples_seconds": samples, "mean_stage_seconds": stages,
