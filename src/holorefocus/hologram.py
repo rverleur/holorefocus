@@ -96,7 +96,13 @@ class Hologram:
     def gpu_info(self) -> dict[str, str] | None:
         """Return the selected hardware adapter and graphics API, if enabled."""
         info = self._core.gpu_info
-        return None if info is None else {"adapter_name": info[0], "backend": info[1]}
+        if info is None:
+            return None
+        strategy = self._core.gpu_strategy
+        return {
+            "adapter_name": info[0], "backend": info[1],
+            "fft_strategy": strategy[0], "crop_strategy": strategy[1],
+        }
 
     @property
     def raw_hologram(self):

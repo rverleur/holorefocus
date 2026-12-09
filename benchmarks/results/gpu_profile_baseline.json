@@ -155,5 +155,9 @@
     "axis_x_radix4_stride4096": 0.0100234,
     "crop": 0.0
   },
-  "mean_sum_stage_seconds": 0.15985565000000002
+  "mean_sum_stage_seconds": 0.15985565000000002,
+  "unresolved_stage_names": [
+    "crop"
+  ],
+  "timestamp_note": "A zero duration is unresolved by the timestamp counters, not evidence of zero work."
 }

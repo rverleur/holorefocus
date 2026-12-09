@@ -745,6 +745,11 @@ impl RefocusCore {
         })
     }
 
+    #[getter]
+    fn gpu_strategy(&self) -> Option<(String, String)> {
+        self.gpu.as_ref().map(|engine| engine.strategy())
+    }
+
     fn refocus_gpu(&mut self, py: Python<'_>, depth: f32) -> PyResult<GpuArray> {
         if !depth.is_finite() {
             return Err(PyValueError::new_err("depth must be finite"));
@@ -762,7 +767,8 @@ impl RefocusCore {
         let engine = self.gpu.as_mut().ok_or_else(|| {
             PyRuntimeError::new_err("select device='gpu' before profiling GPU stages")
         })?;
-        py.detach(|| engine.profile(depth)).map_err(PyRuntimeError::new_err)
+        py.detach(|| engine.profile(depth))
+            .map_err(PyRuntimeError::new_err)
     }
     #[getter]
     fn raw_hologram<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyArray2<f32>>> {

@@ -41,6 +41,8 @@ def profile(config, output_path, *, trials=5, depth=0.01):
         "method": "GPU timestamps in separate passes; diagnostic, not comparable to public-call wall timings",
         "samples_seconds": samples, "mean_stage_seconds": stages,
         "mean_sum_stage_seconds": sum(stages.values()),
+        "unresolved_stage_names": [name for name, seconds in stages.items() if seconds <= 0],
+        "timestamp_note": "A zero duration is unresolved by the timestamp counters, not evidence of zero work.",
     }
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-//! Portable GPU propagation. Every FFT stage is a separate ordered dispatch.
+//! Portable GPU propagation with ordered dispatches and workgroup-local FFTs.
 //!
 //! Native wgpu selects Metal, Vulkan or Direct3D 12. No software adapter or CPU
 //! FFT fallback is accepted here. Setup uploads the already prepared spectrum;
@@ -214,6 +214,8 @@ pub struct GpuEngine {
     crop_input: wgpu::Buffer,
     crop_groups: (u32, u32, u32),
     max_coefficient: f32,
+    fft_strategy: String,
+    crop_strategy: String,
 }
 
 impl GpuEngine {
@@ -242,6 +244,19 @@ impl GpuEngine {
         if coefficients_transposed.iter().any(|v| !v.is_finite()) {
             return Err("GPU kernel coefficients must be finite".into());
         }
+        let fft_mode = std::env::var("HOLOREFOCUS_GPU_FFT").unwrap_or_else(|_| "fused".into());
+        if !matches!(fft_mode.as_str(), "global" | "fused") {
+            return Err("HOLOREFOCUS_GPU_FFT must be 'global' or 'fused'".into());
+        }
+        let crop_mode = std::env::var("HOLOREFOCUS_GPU_CROP").unwrap_or_else(|_| "pruned".into());
+        if !matches!(crop_mode.as_str(), "full" | "pruned") {
+            return Err("HOLOREFOCUS_GPU_CROP must be 'full' or 'pruned'".into());
+        }
+        let pruned = crop_mode == "pruned";
+        let fused = fft_mode == "fused";
+        let transformed_rows = if pruned { bottom - top } else { height };
+        let transpose_start = if pruned { top } else { 0 };
+        let output_top = if pruned { 0 } else { top };
         let plane_bytes = count as u64 * 8;
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::METAL | wgpu::Backends::VULKAN | wgpu::Backends::DX12,
@@ -359,17 +374,23 @@ impl GpuEngine {
             height,
             width,
             "axis_y",
+            fused,
             &mut current,
             &mut fft_dispatches,
         );
         let transpose_params = initialized(
             &device,
             "transpose dimensions",
-            bytemuck::cast_slice(&[width as u32, height as u32, 0, 0]),
+            bytemuck::cast_slice(&[
+                width as u32,
+                height as u32,
+                transpose_start as u32,
+                transformed_rows as u32,
+            ]),
             wgpu::BufferUsages::UNIFORM,
         );
         fft_dispatches.push(Dispatch {
-            label: "transpose".into(),
+            label: format!("transpose_{crop_mode}"),
             bindings: bind(
                 &device,
                 &transpose_pipeline,
@@ -377,7 +398,11 @@ impl GpuEngine {
                 &[&buffers[current], &buffers[1 - current], &transpose_params],
             ),
             pipeline: transpose_pipeline,
-            groups: ((height as u32).div_ceil(16), (width as u32).div_ceil(16), 1),
+            groups: (
+                (transformed_rows as u32).div_ceil(16),
+                (width as u32).div_ceil(16),
+                1,
+            ),
         });
         current = 1 - current;
         Self::fft_axis(
@@ -386,8 +411,9 @@ impl GpuEngine {
             &r4,
             &r2,
             width,
-            height,
+            transformed_rows,
             "axis_x",
+            fused,
             &mut current,
             &mut fft_dispatches,
         );
@@ -402,7 +428,7 @@ impl GpuEngine {
             bytemuck::cast_slice(&[
                 height as u32,
                 width as u32,
-                top as u32,
+                output_top as u32,
                 left as u32,
                 output_shape.0 as u32,
                 output_shape.1 as u32,
@@ -427,6 +453,13 @@ impl GpuEngine {
             crop_params,
             crop_input: buffers[current].clone(),
             crop_groups: (crop_x, crop_y, 1),
+            fft_strategy: format!(
+                "{}: axis_y={}, axis_x={}",
+                fft_mode,
+                Self::axis_strategy(height, fused),
+                Self::axis_strategy(width, fused)
+            ),
+            crop_strategy: format!("{crop_mode}: second_axis_rows={transformed_rows}/{height}"),
             max_coefficient: coefficients_transposed
                 .iter()
                 .map(|v| v.abs())
@@ -442,6 +475,7 @@ impl GpuEngine {
         length: usize,
         rows: usize,
         axis_label: &str,
+        fused: bool,
         current: &mut usize,
         dispatches: &mut Vec<Dispatch>,
     ) {
@@ -451,6 +485,64 @@ impl GpuEngine {
             bytemuck::cast_slice(&twiddles(length)),
             wgpu::BufferUsages::STORAGE,
         );
+        if fused && length <= 16_384 {
+            if length == 1 {
+                return;
+            }
+            let local_length = length.min(1024);
+            let factor = length / local_length;
+            let parameters = initialized(
+                device,
+                "fused FFT parameters",
+                bytemuck::cast_slice(&[length as u32, local_length as u32, rows as u32, 0]),
+                wgpu::BufferUsages::UNIFORM,
+            );
+            let first = pipeline(
+                device,
+                "workgroup-local inverse FFT",
+                FUSED_LOCAL_SHADER,
+                "main",
+            );
+            dispatches.push(Dispatch {
+                label: format!("{axis_label}_local{local_length}_groups{factor}"),
+                bindings: bind(
+                    device,
+                    &first,
+                    "local FFT bindings",
+                    &[
+                        &buffers[*current],
+                        &buffers[1 - *current],
+                        &twiddle,
+                        &parameters,
+                    ],
+                ),
+                pipeline: first,
+                groups: (factor as u32, rows as u32, 1),
+            });
+            *current = 1 - *current;
+            if factor > 1 {
+                let source = register_fft_shader(factor);
+                let finish = pipeline(device, "register inverse FFT", &source, "main");
+                dispatches.push(Dispatch {
+                    label: format!("{axis_label}_register{factor}"),
+                    bindings: bind(
+                        device,
+                        &finish,
+                        "register FFT bindings",
+                        &[
+                            &buffers[*current],
+                            &buffers[1 - *current],
+                            &twiddle,
+                            &parameters,
+                        ],
+                    ),
+                    pipeline: finish,
+                    groups: ((local_length as u32).div_ceil(WORKGROUP), rows as u32, 1),
+                });
+                *current = 1 - *current;
+            }
+            return;
+        }
         let mut stride = 1usize;
         while stride < length {
             let radix = if length / stride >= 4 { 4 } else { 2 };
@@ -484,6 +576,22 @@ impl GpuEngine {
             *current = 1 - *current;
             stride *= radix;
         }
+    }
+
+    fn axis_strategy(length: usize, fused: bool) -> String {
+        if fused && length <= 16_384 {
+            format!(
+                "local{}xregister{}",
+                length.min(1024),
+                length / length.min(1024)
+            )
+        } else {
+            format!("global_radix4_2_length{length}")
+        }
+    }
+
+    pub fn strategy(&self) -> (String, String) {
+        (self.fft_strategy.clone(), self.crop_strategy.clone())
     }
 
     pub fn adapter_name(&self) -> &str {
@@ -596,15 +704,22 @@ impl GpuEngine {
             .iter()
             .enumerate()
             .map(|(i, dispatch)| {
-                (
-                    dispatch.label.clone(),
-                    ticks[2 * i + 1].saturating_sub(ticks[2 * i]) as f64 * seconds_per_tick,
-                )
+                let elapsed = ticks[2 * i + 1].checked_sub(ticks[2 * i]).ok_or_else(|| {
+                    format!(
+                        "non-monotonic GPU timestamps for {}: start={}, end={}",
+                        dispatch.label,
+                        ticks[2 * i],
+                        ticks[2 * i + 1]
+                    )
+                })?;
+                // Equal timestamps remain explicitly zero: the caller must
+                // treat them as unresolved, rather than as a cost-free stage.
+                Ok((dispatch.label.clone(), elapsed as f64 * seconds_per_tick))
             })
             .collect();
         drop(mapped);
         staging.unmap();
-        Ok(result)
+        result
     }
 
     pub fn refocus(&mut self, depth: f32) -> GpuResult<GpuOutput> {
@@ -743,20 +858,21 @@ fn radix2(@builtin(global_invocation_id) gid: vec3<u32>) {
 "#;
 
 const TRANSPOSE_SHADER: &str = r#"
-struct Params { height: u32, width: u32, unused1: u32, unused2: u32 }
+struct Params { height: u32, width: u32, crop_start: u32, crop_size: u32 }
 @group(0) @binding(0) var<storage, read> input_data: array<vec2<f32>>;
 @group(0) @binding(1) var<storage, read_write> output_data: array<vec2<f32>>;
 @group(0) @binding(2) var<uniform> params: Params;
 var<workgroup> tile: array<vec2<f32>, 272>;
 @compute @workgroup_size(16,16)
 fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_id) local: vec3<u32>) {
-    let x = group.x * 16u + local.x;
+    let cropped_x = group.x * 16u + local.x;
+    let x = cropped_x + params.crop_start;
     let y = group.y * 16u + local.y;
-    if x < params.width && y < params.height { tile[local.y * 17u + local.x] = input_data[y * params.width + x]; }
+    if cropped_x < params.crop_size && y < params.height { tile[local.y * 17u + local.x] = input_data[y * params.width + x]; }
     workgroupBarrier();
     let output_x = group.y * 16u + local.x;
     let output_y = group.x * 16u + local.y;
-    if output_x < params.height && output_y < params.width {
+    if output_x < params.height && output_y < params.crop_size {
         output_data[output_y * params.height + output_x] = tile[local.x * 17u + local.y];
     }
 }
@@ -779,3 +895,128 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     else { output_data[index] = scale * length(value / scale); }
 }
 "#;
+
+// A row of N values is factored as N=K*M. Workgroup g computes a K-point
+// inverse FFT of x[g+M*q] and stores A[g*K+k]. Two 1024-value local buffers
+// occupy 16 KiB, within WebGPU's portable workgroup-memory limit. The following
+// register FFT combines A[g*K+k]*exp(2*pi*i*g*k/N) across g, producing k+K*l.
+const FUSED_LOCAL_SHADER: &str = r#"
+struct Params { length: u32, local_length: u32, rows: u32, unused: u32 }
+@group(0) @binding(0) var<storage, read> input_data: array<vec2<f32>>;
+@group(0) @binding(1) var<storage, read_write> output_data: array<vec2<f32>>;
+@group(0) @binding(2) var<storage, read> twiddle: array<vec2<f32>>;
+@group(0) @binding(3) var<uniform> params: Params;
+var<workgroup> local_a: array<vec2<f32>,1024>;
+var<workgroup> local_b: array<vec2<f32>,1024>;
+fn multiply(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+    return vec2<f32>(a.x*b.x-a.y*b.y, a.x*b.y+a.y*b.x);
+}
+fn read_local(index: u32, a: bool) -> vec2<f32> {
+    if a { return local_a[index]; }
+    return local_b[index];
+}
+fn write_local(index: u32, value: vec2<f32>, a: bool) {
+    if a { local_a[index] = value; }
+    else { local_b[index] = value; }
+}
+@compute @workgroup_size(256)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_id) thread: vec3<u32>) {
+    let factor = params.length / params.local_length;
+    let row = group.y * params.length;
+    for (var q=thread.x; q<params.local_length; q+=256u) {
+        local_a[q] = input_data[row + group.x + q*factor];
+    }
+    workgroupBarrier();
+    var stride = 1u;
+    var source_a = true;
+    while stride < params.local_length {
+        var radix = 4u;
+        if params.local_length / stride < 4u { radix = 2u; }
+        let count = params.local_length / radix;
+        for (var j=thread.x; j<count; j+=256u) {
+            let k = j % stride;
+            let index = k * (params.length / (radix * stride));
+            let a = read_local(j, source_a);
+            let b = multiply(read_local(j+count, source_a), twiddle[index]);
+            let destination = (j / stride)*(radix*stride)+k;
+            if radix == 4u {
+                let c = multiply(read_local(j+2u*count, source_a), twiddle[2u*index]);
+                let d = multiply(read_local(j+3u*count, source_a), twiddle[3u*index]);
+                let ac_plus = a+c;
+                let ac_minus = a-c;
+                let bd_plus = b+d;
+                let bd_difference = b-d;
+                let bd_i = vec2<f32>(-bd_difference.y,bd_difference.x);
+                write_local(destination, ac_plus+bd_plus, !source_a);
+                write_local(destination+stride, ac_minus+bd_i, !source_a);
+                write_local(destination+2u*stride, ac_plus-bd_plus, !source_a);
+                write_local(destination+3u*stride, ac_minus-bd_i, !source_a);
+            } else {
+                write_local(destination, a+b, !source_a);
+                write_local(destination+stride, a-b, !source_a);
+            }
+        }
+        workgroupBarrier();
+        source_a = !source_a;
+        stride *= radix;
+    }
+    for (var k=thread.x; k<params.local_length; k+=256u) {
+        output_data[row + group.x*params.local_length + k] = read_local(k,source_a);
+    }
+}
+"#;
+
+// Generate explicit scalar registers, rather than dynamically indexed private
+// arrays, so the compiler need not spill the small final FFT to device memory.
+fn register_fft_shader(factor: usize) -> String {
+    use std::fmt::Write;
+    let mut shader = String::from(
+        r#"
+struct Params { length: u32, local_length: u32, rows: u32, unused: u32 }
+@group(0) @binding(0) var<storage, read> input_data: array<vec2<f32>>;
+@group(0) @binding(1) var<storage, read_write> output_data: array<vec2<f32>>;
+@group(0) @binding(2) var<storage, read> twiddle: array<vec2<f32>>;
+@group(0) @binding(3) var<uniform> params: Params;
+fn multiply(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+    return vec2<f32>(a.x*b.x-a.y*b.y, a.x*b.y+a.y*b.x);
+}
+@compute @workgroup_size(256)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if k >= params.local_length || gid.y >= params.rows { return; }
+    let row = gid.y*params.length;
+"#,
+    );
+    let bits = factor.trailing_zeros();
+    for i in 0..factor {
+        let g = i.reverse_bits() >> (usize::BITS - bits);
+        writeln!(
+            shader,
+            "var v{i} = multiply(input_data[row+{g}u*params.local_length+k], twiddle[{g}u*k]);"
+        )
+        .unwrap();
+    }
+    let mut length = 2;
+    while length <= factor {
+        for base in (0..factor).step_by(length) {
+            for j in 0..length / 2 {
+                let a = base + j;
+                let b = a + length / 2;
+                let (sin, cos) = (2.0 * std::f64::consts::PI * j as f64 / length as f64).sin_cos();
+                writeln!(
+                    shader,
+                    "let b{length}_{a} = multiply(v{b}, vec2<f32>({:.9e},{:.9e}));",
+                    cos as f32, sin as f32
+                )
+                .unwrap();
+                writeln!(shader, "let a{length}_{a} = v{a}; v{a}=a{length}_{a}+b{length}_{a}; v{b}=a{length}_{a}-b{length}_{a};").unwrap();
+            }
+        }
+        length *= 2;
+    }
+    for i in 0..factor {
+        writeln!(shader, "output_data[row+k+{i}u*params.local_length]=v{i};").unwrap();
+    }
+    shader.push_str("}\n");
+    shader
+}

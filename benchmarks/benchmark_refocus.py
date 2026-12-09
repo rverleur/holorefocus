@@ -14,6 +14,7 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
+import os
 from pathlib import Path
 import platform
 import statistics
@@ -175,6 +176,10 @@ def benchmark(
         "device": "cpu",
         "input_dtype": "float32",
         "complex_dtype": "complex64",
+        "strategy_environment": {
+            key: os.environ.get(key)
+            for key in ("HOLOREFOCUS_GPU_FFT", "HOLOREFOCUS_GPU_CROP")
+        },
         "warmups": [],
         "measurements": [],
     }
