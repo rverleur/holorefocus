@@ -1,6 +1,6 @@
 # PyTorch and Rust CPU/GPU refocusing experiments
 
-The current primary comparison is the original GPU-accelerated PyTorch implementation versus the portable Rust GPU implementation. Earlier CPU measurements are retained below. The original source is preserved under `python_reference/` so correctness and timing comparisons remain reproducible after the port.
+The current primary comparison includes the original GPU-accelerated PyTorch implementation, an optimized PyTorch variant, and the portable Rust GPU implementation. Earlier CPU measurements are retained below. The original source is preserved under `python_reference/` so correctness and timing comparisons remain reproducible after the port.
 
 ## Measurement protocol
 
@@ -17,7 +17,47 @@ The current primary comparison is the original GPU-accelerated PyTorch implement
 
 `validate_backends.py` compares the Rust and original CPU outputs at full resolution and three nonzero depths. It runs separately from timing so validation does not affect benchmark measurements.
 
-## Optimized GPU results — December 8, 2026
+## PyTorch spatial FFT pruning — December 8, 2026
+
+The spatial pruning optimization also works with stock PyTorch. In these latest measurements, **optimized PyTorch is faster than optimized Rust**. Nine fresh, sequential processes used identical inputs, physical parameters, 16384 × 16384 FFT domains, and depth sequences. Each discarded three warmups and collected 30 synchronized measurements on Apple M4 Max / MPS or Metal. No result was cached by depth.
+
+| Implementation | GPU-resident mean (95% interval) | Host NumPy mean (95% interval) |
+| --- | ---: | ---: |
+| Original PyTorch | 99.061 ms (98.906–99.223) | 101.031 ms (100.892–101.184) |
+| Optimized PyTorch | **58.515 ms** (58.417–58.620) | **59.166 ms** (59.065–59.269) |
+| Optimized Rust | 81.091 ms (80.903–81.283) | 88.244 ms (87.925–88.606) |
+
+Optimized PyTorch reduces resident latency by **40.9%** versus the original and **27.8%** versus optimized Rust, corresponding to **1.69×** and **1.39×** throughput. With host readback, its throughput advantages are **1.71×** and **1.49×**. These results supersede the earlier conclusion that Rust leads the available PyTorch implementation. They establish a new baseline for the shared Rust core; they do not establish performance on other GPUs.
+
+`python_optimized.py` subclasses the frozen reference and reuses its preparation, physical kernel, device selection, and depth coercion. It replaces the full inverse 2D FFT with two 1D inverse FFTs and crops each spatial dimension after it has been transformed. Both inverse transforms retain the original padded lengths and default backward normalization. Magnitude is computed only for the final crop. Refocus stacks and minimum projections use the same optimized routine, retaining reference projection batching and tie behavior. The installed `holorefocus` package still uses Rust; this PyTorch variant is benchmark code.
+
+The selected default is `fft_strategy="pruned", first_axis="x", contiguous_fft=False`. Transforming x first lets us retain 4000 spatial columns before transforming y; Rust currently transforms y first and retains 5000 spatial rows. PyTorch accepts the cropped strided tensor for the second transform. Explicit compact transposes and y-first order remain selectable for other devices:
+
+| PyTorch experiment | Mean resident time |
+| --- | ---: |
+| Two full FFT axes, then crop before magnitude | 84.525 ms |
+| Pruned y-first, explicit contiguous layouts | 61.307 ms |
+| Pruned x-first, explicit contiguous transpose | 59.905 ms |
+| Pruned x-first, backend handles strides (default) | **58.515 ms** |
+
+The y-first version uses the same crop order as Rust and already beats it. The full-axis control combines FFT-call restructuring with cropped magnitude; its gain should not be attributed solely to either change. Four preliminary five-trial layout runs informed the selection, followed by the independent 30-trial measurements above. The x-first contiguous run includes one slower sample; its raw samples and confidence interval are retained without exclusions.
+
+The custom Rust workgroup/register FFT fusion cannot be specified through the public `torch.fft` API. PyTorch controls its native FFT plan; on this version of MPS it delegates to Apple's MPSGraph FFT. The portable PyTorch optimization uses separability, pruning, layout, and cropped magnitude rather than custom device shaders. See [PyTorch IFFT separability](https://docs.pytorch.org/docs/2.15/generated/torch.fft.ifft2.html) and the [versioned MPS implementation](https://raw.githubusercontent.com/pytorch/pytorch/v2.15.0/aten/src/ATen/native/mps/operations/FastFourierTransform.mm).
+
+All **189 tests passed** with CPU and hardware GPU tests required. At full resolution, the selected optimized PyTorch output was **bit-for-bit equal to the original PyTorch output** at 5, 10, and 15 mm. This observation is specific to these inputs/device/version; other tested layouts and shapes are checked with floating-point tolerances. Against optimized Rust GPU, maximum absolute error was **1.55×10⁻⁶**. The tests also cover asymmetric crops, all four axis/layout variants, both pruning modes, signed and zero depths, evanescent components, output independence, and projection behavior.
+
+Construction is outside the repeated-call timings: single resident-run observations were 0.473 s for optimized PyTorch, 0.512 s for original PyTorch, and 1.240 s for Rust. Confidence intervals describe within-run variation. GPU memory use cannot be inferred from process RSS. Source hashes, configurations, per-trial values, and actual strategies are preserved in the raw reports; the frozen reference is unchanged.
+
+To reproduce in an IDE, select `backend = "python_gpu_optimized"` or `"python_gpu_optimized_host"` in `benchmark_refocus.py`, leaving `python_options = None` for the measured default. Use `python_options = {"first_axis": "y", "contiguous_fft": True}` for the y-first experiment, or `{"fft_strategy": "separable_full"}` for the full-axis control. In `validate_gpu.py`, set `include_python_optimized = True` for the four-backend full-resolution check.
+
+Raw results:
+
+- [Original PyTorch resident](results/python_gpu_pruning_comparison.json), [optimized PyTorch resident](results/python_gpu_pruned.json), [Rust resident](results/rust_gpu_pruning_comparison.json)
+- [Original PyTorch host](results/python_gpu_host_pruning_comparison.json), [optimized PyTorch host](results/python_gpu_pruned_host.json), [Rust host](results/rust_gpu_host_pruning_comparison.json)
+- [Y-first contiguous](results/python_gpu_pruned_y_contiguous.json), [x-first contiguous](results/python_gpu_pruned_x_contiguous.json), [full-axis control](results/python_gpu_separable_full.json)
+- [Four-backend full-resolution validation](results/python_pruned_validation.json)
+
+## Rust GPU optimization results — December 8, 2026
 
 The optimized Rust GPU implementation now beats the original PyTorch GPU implementation on this machine. Seven fresh, sequential processes used the same image hash, optical parameters, 16384 × 16384 FFT domain, and depth sequence. Each discarded three warmups and measured 30 refocus calls. The frozen PyTorch reference is unchanged.
 

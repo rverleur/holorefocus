@@ -87,6 +87,19 @@ def _optimized_class():
     return Hologram
 
 
+def _checked_python_options(options: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep optimization choices from overriding the shared physical setup."""
+    options = dict(options or {})
+    allowed = {"fft_strategy", "first_axis", "contiguous_fft"}
+    unknown = options.keys() - allowed
+    if unknown:
+        raise ValueError(
+            f"Unsupported python_options: {', '.join(sorted(unknown))}; "
+            f"allowed options are {', '.join(sorted(allowed))}"
+        )
+    return options
+
+
 def _git_metadata() -> dict[str, Any]:
     root = Path(__file__).resolve().parents[1]
     try:
@@ -164,6 +177,7 @@ def benchmark(
         "python_optimized", "python_gpu_optimized", "python_gpu_optimized_host",
     }:
         raise ValueError("unknown benchmark backend")
+    python_options = _checked_python_options(python_options)
     if python_options and "optimized" not in backend:
         raise ValueError("python_options requires an optimized PyTorch backend")
     if min(config.height, config.width, config.threads, config.interop_threads,

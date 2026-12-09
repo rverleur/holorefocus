@@ -24,9 +24,9 @@ from typing import Any
 import numpy as np
 
 if __package__:
-    from .benchmark_refocus import BenchmarkConfig, _git_metadata, _optimized_class, _reference_class
+    from .benchmark_refocus import BenchmarkConfig, _checked_python_options, _git_metadata, _optimized_class, _reference_class
 else:
-    from benchmark_refocus import BenchmarkConfig, _git_metadata, _optimized_class, _reference_class
+    from benchmark_refocus import BenchmarkConfig, _checked_python_options, _git_metadata, _optimized_class, _reference_class
 
 
 def _write_report(path: Path, report: dict[str, Any]) -> None:
@@ -49,7 +49,7 @@ def _export_backend(payload: dict[str, Any]) -> None:
     backend = payload["backend"]
     directory = Path(payload["directory"])
     depths = payload["depths"]
-    python_options = payload.get("python_options") or {}
+    python_options = _checked_python_options(payload.get("python_options"))
     reference_dir = Path(__file__).resolve().parent / "python_reference"
     image = np.random.default_rng(config.seed).random(
         (config.height, config.width), dtype=np.float32
@@ -184,6 +184,7 @@ def validate(
     output = Path(output)
     if not depths:
         raise ValueError("Provide at least one validation depth")
+    python_options = _checked_python_options(python_options)
     if python_options and not include_python_optimized:
         raise ValueError("python_options requires include_python_optimized=True")
     report: dict[str, Any] = {
