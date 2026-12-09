@@ -57,5 +57,5 @@ if __name__ == "__main__":
     config = BenchmarkConfig()
     trials = 5
     depth = 0.01
-    output = Path(__file__).resolve().parent / "results" / "gpu_profile_baseline.json"
+    output = Path(__file__).resolve().parent / "results" / "gpu_profile_current.json"
     profile(config, output, trials=trials, depth=depth)

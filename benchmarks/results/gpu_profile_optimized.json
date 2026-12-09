@@ -1,0 +1,105 @@
+{
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "depth_m": 0.01,
+  "trials": 5,
+  "git": {
+    "commit": "a4df89729dac7236f21824775c8fde520eae6de3",
+    "working_tree_dirty": true
+  },
+  "gpu_info": {
+    "adapter_name": "Apple M4 Max",
+    "backend": "Metal",
+    "fft_strategy": "fused: axis_y=local1024xregister16, axis_x=local1024xregister16",
+    "crop_strategy": "pruned: second_axis_rows=5000/16384"
+  },
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "strategy_environment": {
+    "HOLOREFOCUS_GPU_FFT": null,
+    "HOLOREFOCUS_GPU_CROP": null
+  },
+  "method": "GPU timestamps in separate passes; diagnostic, not comparable to public-call wall timings",
+  "samples_seconds": [
+    {
+      "transfer": 0.011652459,
+      "axis_y_local1024_groups16": 0.038842333,
+      "axis_y_register16": 0.009626417,
+      "transpose_pruned": 0.0028780000000000003,
+      "axis_x_local1024_groups16": 0.011840000000000002,
+      "axis_x_register16": 0.0029039580000000003,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011667833,
+      "axis_y_local1024_groups16": 0.038930083000000004,
+      "axis_y_register16": 0.009684792000000001,
+      "transpose_pruned": 0.002881709,
+      "axis_x_local1024_groups16": 0.01170725,
+      "axis_x_register16": 0.0029475,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011905791,
+      "axis_y_local1024_groups16": 0.038767084,
+      "axis_y_register16": 0.009679042,
+      "transpose_pruned": 0.0029464170000000002,
+      "axis_x_local1024_groups16": 0.011844917,
+      "axis_x_register16": 0.002906708,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011734542,
+      "axis_y_local1024_groups16": 0.038944166,
+      "axis_y_register16": 0.00970375,
+      "transpose_pruned": 0.002887667,
+      "axis_x_local1024_groups16": 0.011723875,
+      "axis_x_register16": 0.0029205000000000004,
+      "crop": 0.0
+    },
+    {
+      "transfer": 0.011820834,
+      "axis_y_local1024_groups16": 0.038815,
+      "axis_y_register16": 0.009724333,
+      "transpose_pruned": 0.002886542,
+      "axis_x_local1024_groups16": 0.011966792,
+      "axis_x_register16": 0.002916292,
+      "crop": 0.0
+    }
+  ],
+  "mean_stage_seconds": {
+    "transfer": 0.0117562918,
+    "axis_y_local1024_groups16": 0.0388597332,
+    "axis_y_register16": 0.0096836668,
+    "transpose_pruned": 0.002896067,
+    "axis_x_local1024_groups16": 0.0118165668,
+    "axis_x_register16": 0.0029189916000000003,
+    "crop": 0.0
+  },
+  "mean_sum_stage_seconds": 0.0779313172,
+  "unresolved_stage_names": [
+    "crop"
+  ],
+  "timestamp_note": "A zero duration is unresolved by the timestamp counters, not evidence of zero work."
+}

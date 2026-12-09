@@ -17,7 +17,48 @@ The current primary comparison is the original GPU-accelerated PyTorch implement
 
 `validate_backends.py` compares the Rust and original CPU outputs at full resolution and three nonzero depths. It runs separately from timing so validation does not affect benchmark measurements.
 
-## Portable GPU results — December 8, 2026
+## Optimized GPU results — December 8, 2026
+
+The optimized Rust GPU implementation now beats the original PyTorch GPU implementation on this machine. Seven fresh, sequential processes used the same image hash, optical parameters, 16384 × 16384 FFT domain, and depth sequence. Each discarded three warmups and measured 30 refocus calls. The frozen PyTorch reference is unchanged.
+
+| Output available at end of timing | PyTorch MPS mean (95% interval) | Optimized Rust wgpu Metal mean (95% interval) |
+| --- | ---: | ---: |
+| GPU-resident | **98.664 ms** (98.489–98.843) | **80.865 ms** (80.728–81.000) |
+| Host NumPy array | **100.976 ms** (100.809–101.138) | **88.141 ms** (87.940–88.351) |
+
+Rust provides **1.22× the throughput** for resident results, reducing latency by **18.0%**. With host readback, it provides **1.15× the throughput**, reducing latency by **12.7%**. These timings include Python API wrapping and GPU completion. Preparation remains separate: a single constructor observation took 1.260 s for Rust versus 0.512 s for PyTorch, so the advantage applies to repeated refocusing of a prepared hologram, not necessarily a one-shot workload. Only Apple M4 Max / Metal has been validated; Vulkan and DirectX 12 performance is unmeasured.
+
+Two independent changes remove unnecessary work:
+
+1. **Crop between inverse FFT axes.** After transforming the first axis, spatial rows outside the final image cannot affect retained rows during the second axis. Transpose only the retained rows, then compute 5000 second-axis transforms instead of 16384. All frequency columns, original padding, and the original normalization remain intact.
+2. **Fuse FFT stages.** Factor each 16384-point transform into a 1024-point transform in workgroup memory and a 16-point combination in registers. This replaces seven global passes per axis with two. The arithmetic stays complex64, with no approximation or changed propagation model.
+
+The ablation runs isolate both improvements:
+
+| Rust GPU strategy | Mean resident time | 95% interval |
+| --- | ---: | ---: |
+| Global FFT stages, full rows | 163.148 ms | 162.933–163.362 ms |
+| Global FFT stages, pruned rows | 108.273 ms | 108.136–108.409 ms |
+| Fused FFT stages, full rows | 121.600 ms | 121.440–121.763 ms |
+| Fused FFT stages, pruned rows (default) | **80.865 ms** | 80.728–81.000 ms |
+
+Together the changes cut the original Rust GPU time by **50.4%**, a **2.02× speedup**. Set `HOLOREFOCUS_GPU_FFT` to `global`/`fused` and `HOLOREFOCUS_GPU_CROP` to `full`/`pruned` before construction to reproduce the variants. The benchmark JSON records both requested settings and the actual native strategy. The PyTorch backend ignores these Rust-only settings.
+
+Hardware timestamp profiling identifies the remaining work. The baseline's FFT passes accounted for 138.592 ms (86.7% of resolved stage time). In the optimized diagnostic profile, the first-axis local FFT takes 38.860 ms and its register stage 9.684 ms; the second axis takes 14.736 ms combined, transfer-function evaluation 11.756 ms, and the pruned transpose 2.896 ms. The first-axis FFT is now the largest target. These profiles insert separate compute passes; their sums must not be substituted for public-call timings. Crop timestamps were unresolved (zero counter difference), which does not mean the crop is free.
+
+All **145 tests pass** with hardware GPU support required. Added cases exercise every strategy combination, rectangular transforms, asymmetric crops, boundary impulses, and two-pass fused FFTs up to length 16384. Independent full-resolution checks at 5, 10, and 15 mm give maximum absolute amplitude error **1.55×10⁻⁶** against PyTorch GPU and **2.39×10⁻⁷** against Rust CPU; normalized RMSE stays below **7.7×10⁻⁷** and **1.4×10⁻⁷**, respectively.
+
+Raw results:
+
+- [PyTorch GPU resident](results/python_gpu_optimized_comparison.json), [optimized Rust GPU resident](results/rust_gpu_optimized.json)
+- [PyTorch NumPy readback](results/python_gpu_host_optimized_comparison.json), [optimized Rust NumPy readback](results/rust_gpu_host_optimized.json)
+- [Global/full](results/rust_gpu_global_full.json), [global/pruned](results/rust_gpu_global_pruned.json), [fused/full](results/rust_gpu_fused_full.json)
+- [Baseline stage profile](results/gpu_profile_baseline.json), [optimized stage profile](results/gpu_profile_optimized.json)
+- [Full-resolution optimized numerical validation](results/gpu_optimized_validation.json)
+
+Result files after the first run record a dirty working tree because earlier result JSON files were untracked. All seven timings use the same implementation commit, `a4df897`; no implementation edits occurred between runs. The confidence intervals describe variation within these serial runs, not a hardware-wide guarantee.
+
+## Initial portable GPU results — December 8, 2026
 
 The Rust GPU backend uses wgpu 31 and original WGSL radix-4/2 FFT kernels. On this machine it selected **Apple M4 Max / Metal**. The implementation also targets Vulkan and DirectX 12, but those backends have not been tested on other hardware here. No vendor FFT library or PyTorch is used by the Rust GPU path.
 
@@ -34,7 +75,7 @@ All **134 tests pass** with native GPU hardware required. Full-resolution valida
 
 The GPU path retains spectrum, coefficients, and FFT scratch buffers on device. Initialization currently prepares the image and forward FFT on CPU before upload. Projections use GPU refocusing followed by per-depth readback and CPU minimum reduction. Power-of-two padded dimensions are required, and the full complex-plane binding must fit the hardware's limit (2 GiB for this benchmark). Unsupported hardware produces an error instead of a software fallback.
 
-The portable FFT currently makes separate global-memory passes for its stages. Fusing stages into workgroup memory is a candidate for a later optimization experiment; no such optimization or profiling is included in these results.
+This initial portable FFT made separate global-memory passes for its stages. The optimized results above supersede this baseline and include stage fusion and profiling.
 
 Raw results:
 

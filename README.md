@@ -2,7 +2,7 @@
 
 `holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API and CPU or optional portable GPU execution. It accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
 
-The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU comparisons. See [the benchmark protocol and results](benchmarks/README.md).
+The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU/GPU comparisons. On the Apple M4 Max, the optimized Rust GPU path averages **80.865 ms** versus **98.664 ms** for PyTorch MPS on the 5000×4000 benchmark (30 synchronized trials; output remains on GPU). Including NumPy readback, the means are **88.141 ms** and **100.976 ms**. See [the benchmark protocol and results](benchmarks/README.md) for scope, numerical validation, and earlier measurements.
 
 Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The CPU engine uses RustFFT and Rayon. The GPU engine uses wgpu compute shaders through Metal, Vulkan, or DirectX 12. Both cache propagation state and reuse scratch buffers. Each returned image owns its data and remains valid after another refocus call.
 
@@ -33,7 +33,8 @@ holorefocus/
     ├── test_preprocessing.py
     ├── test_rust_parity.py
     ├── test_native_helpers.py
-    └── test_gpu.py
+    ├── test_gpu.py
+    └── test_gpu_optimizations.py
 ```
 
 ## Installation
@@ -110,6 +111,10 @@ GPU execution requires power-of-two padded dimensions, as produced by the defaul
 
 Preparation and the initial forward FFT run on the Rust CPU engine once, then the spectrum and kernel are uploaded. Every GPU refocus computes its transfer function, both inverse FFT axes, and cropped amplitude in GPU shaders. A float32 phase lookup table avoids relying on shader trigonometry for large arguments. `refocus_gpu` returns an independent resident image; `refocus` includes readback. GPU projections currently read back each depth and reduce minima on the CPU. The `threads` setting controls CPU preparation and reduction, not GPU workgroup counts.
 
+The optimized path fuses FFT stages in workgroup memory and registers. After the first inverse FFT axis, it retains only the spatial rows needed in the final crop before transposing and transforming the second axis. This preserves the original padded transform and normalization; it does not reduce the propagation margin. At the benchmark size, the second axis processes 5000 rows instead of 16384, and each FFT axis uses two global passes instead of seven. Larger transform lengths fall back to the global radix-4/2 implementation.
+
+For controlled comparisons, set `HOLOREFOCUS_GPU_FFT=global` or `fused` and `HOLOREFOCUS_GPU_CROP=full` or `pruned` before constructing a GPU object. Defaults are `fused` and `pruned`; `gpu_info` reports the actual strategy. `benchmarks/profile_gpu.py` records diagnostic hardware timestamps. It inserts separate compute passes and is not a substitute for synchronized public-call timing.
+
 ## Design Notes
 
 ### Refocusing Pipeline
@@ -150,3 +155,19 @@ uv sync --locked --extra test --reinstall-package holorefocus
 Build the wheel and source distribution with `uv build`. Wheels contain a platform-specific Rust extension; source installs require Cargo. CPU execution needs no GPU. GPU execution uses the operating system's graphics API and drivers, without CUDA or an external FFT library.
 
 GPU tests skip when no hardware adapter is available. To require and exercise GPU support explicitly, run `HOLOREFOCUS_TEST_GPU=1 uv run --locked --extra test pytest -q` with hardware access.
+
+## Proposed Shared Native Core (Future Work)
+
+The intended architecture is one Rust computation core with thin Python and MATLAB bindings. This separation, a standalone C ABI, and a MATLAB binding are not implemented yet; the current distribution is a Python extension.
+
+The core would own preprocessing, propagation state, FFT plans, CPU/GPU execution, and projection analysis without depending on PyO3 or NumPy. Python would retain a small PyO3 adapter. A future MATLAB MEX adapter would call a stable C ABI over the same core, using opaque engine and result handles, explicit destruction, versioned options, and status codes for errors. Host operations would support caller-owned `float32` output buffers with explicit dimensions and lengths.
+
+Array layout must be explicit at that boundary: NumPy commonly uses row-major storage, while MATLAB uses column-major storage. Input conversion can be combined with preprocessing, and outputs can be written directly in the requested layout. Depth stacks would preserve Python's `(depth, height, width)` convention and MATLAB's `(height, width, depth)` convention. GPU result handles would retain their buffers independently of the engine, with separate wait and download operations; MATLAB `gpuArray` interoperability would be a separate feature.
+
+Remaining performance opportunities that preserve the propagation model and padding settings include:
+
+- Keep projection minima and their depths on the GPU, downloading only the final projection instead of every refocused plane.
+- Fill caller-owned host buffers directly and offer explicit output reuse to reduce allocations and intermediate copies.
+- Share immutable FFT plans, compiled GPU pipelines, and lookup tables across instances while keeping mutable workspaces separate.
+
+The Python or MATLAB wrapper primarily handles array exchange and ownership. FFT implementation, memory traffic, and GPU transfers are the main performance concerns; changing the wrapper language alone is not expected to provide the same gains.
