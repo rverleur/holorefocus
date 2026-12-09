@@ -6,6 +6,40 @@ are recorded in `reference_manifest.json` and checked before use. The `current`
 backend imports the installed `holorefocus.Hologram` and records the actual
 loaded source files, so the measured package can be identified.
 
+## Measured results
+
+On Apple M4 Max with 128 GiB RAM, using MPS, Python 3.12.8, PyTorch 2.15.0,
+and NumPy 2.5.5, the optimized package gives these results. Each of the six
+cases ran in a fresh process with three warmups and 30 synchronized measurements.
+All runs used package source from commit `f67e49c`; subsequent result and
+documentation additions do not change the measured implementation.
+
+| Operation | Original mean, ms (95% interval) | Current mean, ms (95% interval) | Speedup |
+| --- | ---: | ---: | ---: |
+| Refocus, device tensor | 98.902 (98.735–99.071) | **60.675** (59.897–61.836) | **1.63×** |
+| Refocus, host NumPy array | 100.867 (100.674–101.050) | **61.027** (60.417–62.168) | **1.65×** |
+| Ten-depth minimum projection, host NumPy array | 1360.161 (1358.023–1362.502) | **660.834** (655.399–665.892) | **2.06×** |
+
+Mean latency decreases by 38.7%, 39.5%, and 51.4%, respectively. These are
+repeated calls on a prepared hologram; constructor time is excluded. Every raw
+sample is retained, including current resident calls of 73.188 and 69.047 ms
+and a current host call of 76.921 ms. The bootstrap intervals describe variation
+within each run, not variation between runs, devices, or hardware platforms.
+
+Full-resolution validation was **bitwise equal** to the original at 5, 10,
+and 15 mm and for both channels of the ten-depth projection: zero amplitude
+or depth-map mismatches. This equality describes the tested input, device, and
+software versions; it is not a bitwise guarantee across all FFT backends.
+The functional suite also passed **132 tests**, including CPU and hardware-GPU
+coverage. Validation ran separately from timing.
+
+Raw reports:
+
+- Device tensor: [original](results/reference_resident.json), [current](results/current_resident.json).
+- Host NumPy array: [original](results/reference_host.json), [current](results/current_host.json).
+- Ten-depth projection: [original](results/reference_projection.json), [current](results/current_projection.json).
+- [Full-resolution numerical validation](results/validation.json).
+
 ## Protocol
 
 - One seeded float32 noise image, shape `(5000, 4000)`, seed `20261208`.
@@ -50,6 +84,5 @@ Amplitude errors, bitwise equality, and projection-depth mismatches are reported
 separately. Depth mismatches fail by default. The validator checks that both
 engines received identical inputs, padded dimensions, and float32 depth sequences.
 
-Reports go to `benchmarks/results/`. Current results will be summarized after the
-full-resolution validation and all six timing cases complete. Constructor fields
-are individual observations, not averaged setup-performance comparisons.
+Reports go to `benchmarks/results/`. Constructor fields are individual
+observations, not averaged setup-performance comparisons.

@@ -4,6 +4,8 @@ Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation ke
 
 The optimized inverse transform runs x first, crops that spatial axis, then transforms and crops y. It preserves the full propagation padding and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
+For the 5000×4000 benchmark on Apple M4 Max, refocusing with NumPy output averaged **61.0 ms**, down from **100.9 ms**; ten-depth projections were **2.06× faster**. See [the measurements and validation](benchmarks/README.md) for the 30-trial protocol and raw results.
+
 ## Install
 
 From this checkout, with [uv](https://docs.astral.sh/uv/) installed:
@@ -52,6 +54,8 @@ Earlier results remain valid after later calls. On CPU, NumPy refocus output sha
 `minimum_amplitude_projection(min_depth, max_depth, *, steps=1000, batch_size=10, output="numpy")` returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in metres. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. Use `output="tensor"` to keep the result on the selected device.
 
 For large images, start with projection `batch_size=1`. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
+
+For inference with gradient-enabled input tensors, wrap construction and calls in `torch.no_grad()` to avoid retaining autograd graphs across batches.
 
 ## Constructor options
 
