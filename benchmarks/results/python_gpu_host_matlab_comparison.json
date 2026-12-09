@@ -1,0 +1,262 @@
+{
+  "backend": "python_gpu_optimized_host",
+  "status": "complete",
+  "started_utc": "2026-12-09T00:57:10.731246+00:00",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "holorefocus": "0.1.0"
+  },
+  "git": {
+    "commit": "2266f9fb5d50a703a5fbebf339f681d3ca0e8427",
+    "working_tree_dirty": true
+  },
+  "reference_sha256": {
+    "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+    "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+    "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+    "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+    "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+  },
+  "optimized_python_sha256": "692afe54ec988fc35aad95935004030aee9c96b70b430d071570b0ac547508ac",
+  "timing_scope": "public PyTorch refocus plus synchronized CPU NumPy readback",
+  "device": "mps",
+  "input_dtype": "float32",
+  "complex_dtype": "complex64",
+  "strategy_environment": {
+    "HOLOREFOCUS_GPU_FFT": null,
+    "HOLOREFOCUS_GPU_CROP": null
+  },
+  "warmups": [
+    {
+      "trial": 1,
+      "depth_m": 0.005,
+      "seconds": 0.05896925
+    },
+    {
+      "trial": 2,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.059311083
+    },
+    {
+      "trial": 3,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.059120417
+    }
+  ],
+  "measurements": [
+    {
+      "trial": 1,
+      "depth_m": 0.005,
+      "seconds": 0.058967042
+    },
+    {
+      "trial": 2,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.059260167
+    },
+    {
+      "trial": 3,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.059216917
+    },
+    {
+      "trial": 4,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.058798208
+    },
+    {
+      "trial": 5,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.05904
+    },
+    {
+      "trial": 6,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.059063125
+    },
+    {
+      "trial": 7,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.059260375
+    },
+    {
+      "trial": 8,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.058986542
+    },
+    {
+      "trial": 9,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.059586333
+    },
+    {
+      "trial": 10,
+      "depth_m": 0.015,
+      "seconds": 0.05950475
+    },
+    {
+      "trial": 11,
+      "depth_m": 0.005,
+      "seconds": 0.05888625
+    },
+    {
+      "trial": 12,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.058737167
+    },
+    {
+      "trial": 13,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.059026375
+    },
+    {
+      "trial": 14,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.059032917
+    },
+    {
+      "trial": 15,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.06832925
+    },
+    {
+      "trial": 16,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.059057583
+    },
+    {
+      "trial": 17,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.058911625
+    },
+    {
+      "trial": 18,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.059071875
+    },
+    {
+      "trial": 19,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.058976916
+    },
+    {
+      "trial": 20,
+      "depth_m": 0.015,
+      "seconds": 0.059047625
+    },
+    {
+      "trial": 21,
+      "depth_m": 0.005,
+      "seconds": 0.059109083
+    },
+    {
+      "trial": 22,
+      "depth_m": 0.0061111111111111106,
+      "seconds": 0.059097084
+    },
+    {
+      "trial": 23,
+      "depth_m": 0.007222222222222222,
+      "seconds": 0.059254292
+    },
+    {
+      "trial": 24,
+      "depth_m": 0.008333333333333333,
+      "seconds": 0.059879583
+    },
+    {
+      "trial": 25,
+      "depth_m": 0.009444444444444443,
+      "seconds": 0.059601125
+    },
+    {
+      "trial": 26,
+      "depth_m": 0.010555555555555554,
+      "seconds": 0.059189583
+    },
+    {
+      "trial": 27,
+      "depth_m": 0.011666666666666665,
+      "seconds": 0.05928025
+    },
+    {
+      "trial": 28,
+      "depth_m": 0.012777777777777777,
+      "seconds": 0.059314708
+    },
+    {
+      "trial": 29,
+      "depth_m": 0.013888888888888888,
+      "seconds": 0.059121917
+    },
+    {
+      "trial": 30,
+      "depth_m": 0.015,
+      "seconds": 0.059218625
+    }
+  ],
+  "peak_rss_bytes": 451952640,
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "gpu_name": "Apple GPU via MPS",
+  "constructor_seconds": 0.479723792,
+  "original_shape": [
+    5000,
+    4000
+  ],
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "python_optimization": {
+    "fft_strategy": "pruned",
+    "first_axis": "x",
+    "contiguous_fft": false,
+    "second_axis_transforms": 4000,
+    "fft_implementation": "stock torch.fft.ifft; backend controls internal stage fusion"
+  },
+  "summary": {
+    "trials": 30,
+    "mean_seconds": 0.05946090973333333,
+    "median_seconds": 0.0591030835,
+    "sample_stddev_seconds": 0.0016926873190374933,
+    "min_seconds": 0.058737167,
+    "max_seconds": 0.06832925,
+    "mean_95pct_ci_seconds": [
+      0.059089434280833325,
+      0.06012482182166668
+    ],
+    "ci_method": "seeded percentile bootstrap of individual trial means",
+    "bootstrap_samples": 10000
+  },
+  "completed_utc": "2026-12-09T00:57:13.700243+00:00"
+}

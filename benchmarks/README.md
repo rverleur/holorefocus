@@ -11,11 +11,56 @@ The current primary comparison includes the original GPU-accelerated PyTorch imp
 - Time construction separately, then discard three warmup calls and collect 30 single-depth refocus timings across deterministic depths from 5 to 15 mm.
 - Time the public Python call, including result wrapping. Complete prior GPU work before timing and wait for each measured call to finish. Resident timings leave output on the GPU; host-ready timings include readback. Input generation and construction are outside the repeated-call timings. There is no caching of refocused outputs by depth.
 - Run implementations in separate processes, without concurrent compilation or other benchmark processes.
+- Refocusing uses float32/complex64 for both implementations, including Rust's f32 GPU shaders. Some Rust setup constants and phase-table construction use float64, but neither timed FFT path uses double precision.
 - Preserve every timing sample, environment details, and descriptive statistics in JSON. Confidence intervals describe within-run variation, not performance across other machines.
 
 `benchmark_refocus.py` keeps configuration in its `if __name__ == "__main__"` block for IDE use. The `python_reference` snapshot is benchmark-only code; it is not included in the installed package.
 
 `validate_backends.py` compares the Rust and original CPU outputs at full resolution and three nonzero depths. It runs separately from timing so validation does not affect benchmark measurements.
+
+## MATLAB adapters — December 8, 2026
+
+MATLAB **R2025b (25.2.0.2998904), native Apple silicon**, successfully runs both engines on the M4 Max GPU. The Python adapter uses the project's Python 3.12.8 environment in MATLAB's `InProcess` mode. A persistent session prepares each hologram once. The native Rust MEX calls the newly separated shared core through its C ABI, with **Python remaining NotLoaded** throughout both native benchmark cases.
+
+These are ten fresh, sequential processes: four direct Python comparisons and six MATLAB cases. Each uses the exact same 5000×4000 seeded float32 image, 16384×16384 padded transform, optical parameters, and depth sequence, with three warmups and 30 measured calls. Input hashes are independently verified from MATLAB's actual matrix bytes. All work runs on GPU; host timings include a usable NumPy or MATLAB array, as applicable.
+
+| Calling route | Completed GPU work, no host readback: mean (95% interval) | Host array available: mean (95% interval) |
+| --- | ---: | ---: |
+| Python → optimized PyTorch | 59.019 ms (58.902–59.133) | 59.461 ms (59.089–60.125), NumPy |
+| Python → optimized Rust | 81.436 ms (81.312–81.587) | 88.352 ms (88.193–88.524), NumPy |
+| MATLAB → Python → PyTorch | **59.617 ms** (59.119–60.325) | **64.569 ms** (63.405–66.774), MATLAB single |
+| MATLAB → forwarding MEX → Python → PyTorch | **59.489 ms** (59.252–59.859) | **63.873 ms** (63.278–64.877), MATLAB single |
+| MATLAB → native Rust MEX | 81.362 ms (81.274–81.457) | 89.386 ms (89.251–89.537), MATLAB single |
+
+Calling optimized PyTorch from MATLAB adds about **5.1 ms** to the observed host-array mean versus direct Python, while retaining GPU acceleration. The forwarding MEX has a similar result: its interval overlaps the direct MATLAB/Python interval, so the 0.7 ms mean difference is not evidence of a speedup. The forwarding MEX simply calls the same MATLAB/Python adapter; it does not compile Python, remove the interpreter, or change the FFT kernels. For this workload, the supported direct Python interface is efficient and avoids that additional build step. MATLAB/PyTorch is still faster than native Rust MEX.
+
+The no-readback column is a completion diagnostic, not an interchangeable MATLAB GPU-array API. Python retains its latest result; native MEX creates, waits for, and releases its temporary GPU output inside the call. Neither route delivers a MATLAB `gpuArray`. Use the host-array column to compare results directly usable in MATLAB. The wider Python host intervals retain all observed slow samples without exclusion; intervals describe within-run variation, not a guarantee across machines or sessions.
+
+The shared Rust core's kernels are unchanged by the adapter work. `core.rs` holds the numerical engine, `python.rs` contains PyO3 conversion/bindings, and `ffi.rs` exposes a versioned C interface. Building with `--no-default-features` produces a standalone library: symbol/dependency inspection and a compiled C probe confirmed no Python, NumPy, or PyTorch dependency. MEX supplies MATLAB-owned column-major float32 buffers; Rust performs the required layout conversion. Retained C-ABI GPU outputs also survive engine destruction, verified independently with both readback layouts.
+
+Validation passed for all six MATLAB cases at 5, 10, and 15 mm. Both Python routes were **bit-for-bit equal to the frozen PyTorch reference** at all three full-resolution outputs. Native Rust MEX had maximum absolute error **1.55×10⁻⁶** and normalized RMSE below **7.7×10⁻⁷**. All **189 Python tests**, **three standalone Rust C-ABI tests**, and MATLAB adapter checks passed. MATLAB checks cover shape/layout, single precision, signed and zero depths, output ownership, handle destruction, and error propagation.
+
+Initialization is excluded from the repeated-call timings. Constructor fields are descriptive, not equivalent setup-only comparisons: the Python class performs a zero-depth refocus in its constructor, while native C-ABI creation only prepares/uploads state. No speed claim is made from those values. MATLAB launches use temporary preference directories, so the user's Python configuration is preserved.
+
+Reproduce by building `build_mex()` and `build_python_mex()` from the repository's `matlab` directory, then configuring and running `benchmarks/benchmark_matlab.py` from an IDE. `matlab/test_adapters.m` runs the smaller integration checks. Configuration, per-trial timings, source/artifact hashes, input hashes, actual strategies, MATLAB/Python versions, and validation metrics are saved in JSON. All measured source corresponds to commit `2266f9f`; dirty-tree flags reflect generated reports and documentation.
+
+Raw results:
+
+- [Direct PyTorch no-readback](results/python_gpu_matlab_comparison.json), [direct PyTorch host](results/python_gpu_host_matlab_comparison.json)
+- [Direct Rust no-readback](results/rust_gpu_matlab_comparison.json), [direct Rust host](results/rust_gpu_host_matlab_comparison.json)
+- [MATLAB/Python no-readback](results/matlab_python_resident.json), [MATLAB/Python host](results/matlab_python_host.json)
+- [MATLAB forwarding MEX no-readback](results/matlab_python_mex_resident.json), [MATLAB forwarding MEX host](results/matlab_python_mex_host.json)
+- [MATLAB native Rust MEX no-readback](results/matlab_rust_mex_resident.json), [MATLAB native Rust MEX host](results/matlab_rust_mex_host.json)
+
+MathWorks documents [Python 3.12 compatibility with R2025b](https://www.mathworks.com/support/requirements/python-compatibility.html), [in-process execution for performance](https://www.mathworks.com/help/matlab/ref/pyenv.html), and [numeric array conversion](https://www.mathworks.com/help/matlab/matlab_external/passing-data-to-python.html). The measurements here use R2025b's host-array bridge, not newer GPU-array interoperability features.
+
+### Next performance experiments
+
+- Make Rust choose its first FFT axis based on retained dimensions and measurements. The present Rust path performs 5000 second-axis transforms; PyTorch's selected x-first path performs 4000.
+- Fuse propagation multiplication into the first Rust FFT load to remove a full-plane intermediate write/read, then retune workgroup sizes and register use using the stage profiler.
+- Keep Rust projection minima/depths on GPU and download only the final projection. The PyTorch projection already reduces on GPU; native Rust currently reads back each depth.
+- Reduce intermediate readback copies and output allocations, and share immutable plans/pipelines across prepared holograms. These primarily improve host-output and setup costs.
+- Compare a mature native FFT backend. An optional LibTorch C++/Rust adapter could reuse the native PyTorch operations behind the same C ABI without Python, retaining a LibTorch dependency; it does not automatically make those kernels faster. [tch documents LibTorch integration](https://github.com/LaurentMazare/tch-rs/blob/main/README.md). [VkFFT documents Metal and Vulkan backends](https://github.com/DTolm/VkFFT/blob/master/documentation/VkFFT_API_guide.tex), but integrating native buffers and synchronization would be a separate experiment. Neither alternative has been implemented or benchmarked here.
 
 ## PyTorch spatial FFT pruning — December 8, 2026
 

@@ -2,7 +2,7 @@
 
 `holorefocus` refocuses digital holograms with a Rayleigh-Sommerfeld transfer kernel. This experimental branch implements the numerical pipeline in Rust with a thin Python API and CPU or optional portable GPU execution. It accepts NumPy arrays or CPU PyTorch tensors. NumPy callers do not need PyTorch installed.
 
-The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU/GPU comparisons. Applying spatial FFT pruning to PyTorch also improves its performance: the latest 5000×4000 benchmark averages **58.515 ms for optimized PyTorch**, **81.091 ms for optimized Rust**, and **99.061 ms for original PyTorch** on the Apple M4 Max (30 synchronized trials; output remains on GPU). The optimized PyTorch experiment lives in [benchmarks/python_optimized.py](benchmarks/python_optimized.py). See [the benchmark protocol and results](benchmarks/README.md) for host readback, scope, numerical validation, and earlier measurements.
+The original PyTorch implementation is preserved under `benchmarks/python_reference/` for numerical checks and reproducible CPU/GPU comparisons. The latest direct 5000×4000 comparison averages **59.019 ms for optimized PyTorch** and **81.436 ms for optimized Rust** on the Apple M4 Max (30 synchronized trials; no host readback). MATLAB adapters also work: usable MATLAB single outputs average **64.569 ms through Python** and **89.386 ms through native Rust MEX**. The optimized PyTorch experiment lives in [benchmarks/python_optimized.py](benchmarks/python_optimized.py). See [the benchmark protocol and results](benchmarks/README.md) for the forwarding-MEX comparison, numerical validation, and earlier measurements.
 
 Normalization, Hann apodization, padding, FFTs, propagation, and minimum-amplitude projection execute in Rust. The CPU engine uses RustFFT and Rayon. The GPU engine uses wgpu compute shaders through Metal, Vulkan, or DirectX 12. Both cache propagation state and reuse scratch buffers. Each returned image owns its data and remains valid after another refocus call.
 
@@ -19,7 +19,12 @@ holorefocus/
 ├── uv.lock
 ├── rust/src/
 │   ├── lib.rs
+│   ├── core.rs
+│   ├── python.rs
+│   ├── ffi.rs
 │   └── gpu.rs
+├── rust/include/holorefocus.h
+├── matlab/
 ├── benchmarks/
 ├── src/holorefocus
 │   ├── __init__.py
@@ -156,18 +161,43 @@ Build the wheel and source distribution with `uv build`. Wheels contain a platfo
 
 GPU tests skip when no hardware adapter is available. To require and exercise GPU support explicitly, run `HOLOREFOCUS_TEST_GPU=1 uv run --locked --extra test pytest -q` with hardware access.
 
-## Proposed Shared Native Core (Future Work)
+## Shared Native Core and MATLAB Adapters
 
-The intended architecture is one Rust computation core with thin Python and MATLAB bindings. This separation, a standalone C ABI, and a MATLAB binding are not implemented yet; the current distribution is a Python extension.
+The computation now lives in a Python-independent Rust core. The Python extension is an optional default Cargo feature; `cargo build --release --no-default-features --target-dir target/native` builds a standalone library without Python, NumPy, or PyTorch linkage. The [versioned C interface](rust/include/holorefocus.h) exposes CPU/GPU creation, single-depth refocusing, output ownership, completion waits, readback, metadata, and destruction. The Python API and native MATLAB MEX adapter use the same numerical kernels.
 
-The core would own preprocessing, propagation state, FFT plans, CPU/GPU execution, and projection analysis without depending on PyO3 or NumPy. Python would retain a small PyO3 adapter. A future MATLAB MEX adapter would call a stable C ABI over the same core, using opaque engine and result handles, explicit destruction, versioned options, and status codes for errors. Host operations would support caller-owned `float32` output buffers with explicit dimensions and lengths.
+The C interface uses opaque handles, explicit buffer lengths, row/column-major layout flags, versioned structures, and status codes. It copies input data during creation and fills caller-owned float32 output buffers. Resident GPU outputs can outlive their engine. The MEX allocates MATLAB-owned `single` arrays and asks Rust to fill them in column-major order. This initial native adapter exposes refocusing; the C/MEX interfaces do not yet expose the Python API's depth stacks, background argument, or minimum projections.
 
-Array layout must be explicit at that boundary: NumPy commonly uses row-major storage, while MATLAB uses column-major storage. Input conversion can be combined with preprocessing, and outputs can be written directly in the requested layout. Depth stacks would preserve Python's `(depth, height, width)` convention and MATLAB's `(height, width, depth)` convention. GPU result handles would retain their buffers independently of the engine, with separate wait and download operations; MATLAB `gpuArray` interoperability would be a separate feature.
+For the optimized PyTorch experiment, `matlab/holorefocus_python.m` uses MATLAB's supported in-process Python interface and retains a prepared Python session. `holorefocus_python_mex` is a small forwarding MEX over that same adapter. It does not compile Python or replace PyTorch's FFT implementation. MATLAB R2025b with the project's Python 3.12.8 environment has been tested on Apple silicon.
+
+From a fresh MATLAB session with the repository as the current directory:
+
+```matlab
+addpath('matlab');
+build_mex();         % Standalone Rust library and native MEX, release mode
+build_python_mex();  % Optional forwarding MEX for the Python comparison
+
+pyenv(Version=fullfile(pwd, '.venv', 'bin', 'python'), ExecutionMode='InProcess');
+insert(py.sys.path, int32(0), pwd);
+image = rand(5000, 4000, 'single');
+options = struct('device', 'gpu', 'threads', 12, ...
+    'wavelength', 532e-9, 'pixel_pitch', 1.07e-6);
+
+pythonHandle = holorefocus_python('create', image, options);
+rustHandle = holorefocus_mex('create', image, options);
+pythonImage = holorefocus_python('refocus', pythonHandle, 0.01);
+rustImage = holorefocus_mex('refocus', rustHandle, 0.01);
+holorefocus_python('destroy', pythonHandle);
+holorefocus_mex('destroy', rustHandle);
+```
+
+On Windows, use `.venv/Scripts/python.exe` for `pyenv`. The native Rust MEX does not require configuring or loading Python. Build artifacts go in ignored `matlab/build`. Build and runtime behavior have been exercised on macOS; Linux/Windows build paths still need testing on those systems. `test_adapters` checks GPU parity, layouts, output independence, and handle cleanup. `benchmarks/benchmark_matlab.py` runs full comparisons in separate MATLAB processes with temporary preferences, preserving the user's MATLAB Python settings. See [benchmark results](benchmarks/README.md).
+
+Both adapters return ordinary MATLAB `single` arrays. Their optional `'resident'` mode waits for completed GPU computation without delivering a MATLAB `gpuArray`; it is a diagnostic timing mode. All steady-state FFT and propagation data use float32/complex64. Double-precision optical settings and phase-table construction occur during setup, outside repeated refocusing.
 
 Remaining performance opportunities that preserve the propagation model and padding settings include:
 
 - Keep projection minima and their depths on the GPU, downloading only the final projection instead of every refocused plane.
-- Fill caller-owned host buffers directly and offer explicit output reuse to reduce allocations and intermediate copies.
+- Copy mapped GPU readback into caller-owned output buffers without an intermediate vector, and offer explicit output reuse to reduce allocations.
 - Share immutable FFT plans, compiled GPU pipelines, and lookup tables across instances while keeping mutable workspaces separate.
 
 The Python or MATLAB wrapper primarily handles array exchange and ownership. FFT implementation, memory traffic, and GPU transfers are the main performance concerns; changing the wrapper language alone is not expected to provide the same gains.
