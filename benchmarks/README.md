@@ -7,9 +7,68 @@ backend imports the installed `holorefocus.Hologram` and records the actual
 loaded source files, so the measured package can be identified. The frozen
 reference is a test fixture only; it is not an installed compatibility API.
 
-## Public API fusion on main (`e1788e7`)
+## Automatic FFT sizing on main (`5d70859`)
 
-The current main package was measured with `fusion="eager"` and `fusion="auto"`
+These primary results directly time public **constructor + refocus** and
+**`new_frame` + refocus**, including host input and completed GPU output; they
+are not sums of separate measurements. All six cases used identical source
+hashes, seeded 5000×4000 float32 noise, MPS on Apple M4 Max/128 GiB, Python
+3.12.8, PyTorch 2.15.0, NumPy 2.5.5, 532 nm wavelength, 1.07 µm pitch,
+Hann/replicate padding and `fusion="auto"`. Each fresh process used 12 CPU
+threads, one interop thread, three warmups and **30 synchronized trials**,
+cycling through 5–15 mm. Means below are milliseconds, with 95% bootstrap
+intervals; first-use costs are separate.
+
+| Padding factor / `fft_size` | FFT domain | Constructor + refocus | `new_frame` + refocus |
+| --- | --- | ---: | ---: |
+| 1 / [auto](results/fft_policy_main/mps_default_5000x4000_auto.json) | 16384×12000 | **131.908** (131.251–133.031) | **88.355** (87.254–90.408) |
+| 1 / [exact](results/fft_policy_main/mps_default_5000x4000_exact.json) | 15000×12000 | 150.017 (149.840–150.207) | 109.512 (109.349–109.686) |
+| 1 / [power2](results/fft_policy_main/mps_default_5000x4000_power2.json) | 16384² | 152.656 (151.799–154.193) | 92.244 (91.943–92.651) |
+| 0 / [auto](results/fft_policy_main/mps_unpadded_5000x4000_auto.json) | 5000×4096 | **20.065** (20.034–20.097) | **14.797** (14.753–14.847) |
+| 0 / [exact](results/fft_policy_main/mps_unpadded_5000x4000_exact.json) | 5000×4000 | 24.039 (24.005–24.075) | 19.151 (19.073–19.233) |
+| 0 / [power2](results/fft_policy_main/mps_unpadded_5000x4000_power2.json) | 8192×4096 | 24.429 (24.372–24.495) | 16.551 (16.473–16.635) |
+
+With default padding, auto reduces fresh/reused workflow times by **12.1%/19.3%
+versus exact**, and **13.6%/4.2% versus power2**. The tradeoff is cached-depth
+speed: power2 refocuses in **41.350 ms**, versus auto's **47.518 ms**, so it can
+win when one spectrum serves many depths. Auto balances preparation and
+refocusing. Its separate warm constructor/new-frame means were 84.576/40.561 ms.
+All raw samples remain, including a 116.889 ms auto frame-workflow outlier;
+intervals describe within-run variation, not cross-machine/run repeatability.
+
+**First use:** default auto's first constructor + refocus took **1.470 s**:
+333.6 ms construction and 1.137 s first refocus. The no-margin auto case took
+1.194 s total. These are individual observations, with an intermediate
+synchronization to separate costs. Compilation is lazy at first refocus;
+existing disk caches were allowed. Repeated same-layout constructors and
+`new_frame` calls reused one ready compiled layout, with no failures, fallback
+or layout-cache growth. Each new image still gets its own spectrum.
+
+**Independent checks:** the rule was frozen at `78bfefa` before the
+[declared held-out panel](results/fft_policy_heldout_plan.json). Its two new
+shapes used all three policies on CPU/MPS, three warmups and seven trials.
+Selected rounding improved both workflows by **17–21% CPU / 46–67% MPS**;
+the smooth case stayed exact, with no retuning from the
+[held-out results](results/fft_policy_heldout_summary.json). The final suite
+passed **391 tests with two skips**.
+
+All-pixel validation at 5/10/15 mm agreed with independent full-padding
+FFT2/IFFT2 on each **same grid** within **2.99e-7** of the prepared-input peak.
+Across different domains, the [default-padding check](results/fft_policy_main/mps_default_5000x4000_validation.json)
+reached **2.65e-4** pairwise, or **2.35e-4** for auto versus power2. The
+[no-margin check](results/fft_policy_main/mps_unpadded_5000x4000_validation.json)
+reached **0.419**; smaller under-padded stress cases also differed strongly.
+Efficiency sizing does not guarantee small output changes or adequate physical
+padding. Error-adaptive padding remains on the development branch.
+
+Configure `benchmark_fft_policy.py` in an IDE to reproduce the separate
+validation and public-policy timing cases. The raw reports retain stage timings,
+first-use observations, layouts, phases and compiler diagnostics. Mixed-axis
+pilot overrides are explicitly calibration-only; final rows use the public API.
+
+## Earlier fixed-power-of-two fusion results (`e1788e7`)
+
+The historical main package was measured with `fusion="eager"` and `fusion="auto"`
 on Apple M4 Max, 128 GiB RAM, Python 3.12.8, PyTorch 2.15.0 and NumPy 2.5.5.
 The input was the same seeded 5000×4000 float32 noise image, with 532 nm
 wavelength, 1.07 µm pitch, Hann/replicate padding and a 16384² FFT domain.

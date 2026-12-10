@@ -1,0 +1,1268 @@
+{
+  "case": {
+    "name": "unpadded_5000x4000",
+    "height": 5000,
+    "width": 4000,
+    "padding_factor": 0.0
+  },
+  "config": {
+    "device": "mps",
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "bootstrap_samples": 10000,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "include_host": true,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "git": {
+    "commit": "5d70859f2c8e27ac2ef8e5fb831a0e5dbbafdd96",
+    "working_tree_dirty": true
+  },
+  "source_sha256": {
+    "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+    "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+    "src/holorefocus/fft_sizes.py": "7fe9192ec6d713ddb8a5aba15e69072705e8b8449343cab5e0717a965e5f5ded",
+    "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+    "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+    "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+    "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+    "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+    "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+  },
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0"
+  },
+  "device": "mps",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "input_shape": [
+    5000,
+    4000
+  ],
+  "input_dtype": "float32",
+  "input_strides_bytes": [
+    16000,
+    4
+  ],
+  "input_c_contiguous": true,
+  "compiler_cache_environment": {
+    "TORCHINDUCTOR_CACHE_DIR": null,
+    "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+    "TRITON_CACHE_DIR": null
+  },
+  "compiler_cache_note": "Existing disk caches were not cleared; first-in-process is not scratch-compilation latency.",
+  "fft_size": "exact",
+  "status": "complete",
+  "measurements": {
+    "constructor_refocus": {
+      "warmups": [
+        {
+          "seconds": 0.026839042,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.024222417,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.024171458,
+          "depth": 0.005
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.0241065,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.024235125,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.024214541,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.0240375,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.023965291,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.02420925,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.023962042,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.024156791,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.023981292,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.024012584,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.023887333,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.024063042,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.023913292,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.02400575,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.023992584,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.02396425,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.024048333,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.023904542,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.0240195,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.024050083,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.02394025,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.023993709,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.02407425,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.024022042,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.024027875,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.024257708,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.024110541,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.024024167,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.023891208,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.024091125,
+          "depth": 0.015
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "output": {
+        "shape": [
+          5000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "device": "mps:0",
+        "strides_elements": [
+          4000,
+          1
+        ],
+        "contiguous": true
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.02403875,
+        "median_seconds": 0.0240231045,
+        "sample_stddev_seconds": 0.0001000288399033688,
+        "min_seconds": 0.023887333,
+        "max_seconds": 0.024257708,
+        "mean_95pct_ci_seconds": [
+          0.024005176463333333,
+          0.024074638261666666
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    },
+    "new_frame_refocus": {
+      "warmups": [
+        {
+          "seconds": 0.019269709,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.018986292,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.019036333,
+          "depth": 0.005
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.018999083,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.019071583,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.01901375,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.019005167,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.01897475,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.018925,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.018889792,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.019010333,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.018930583,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.019367875,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.01921,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.019081375,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.019101709,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.018975834,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.019116083,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.019218333,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.019569875,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.019573666,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.019565833,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.019468958,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.019209875,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.01954075,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.019507292,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.019212958,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.019088958,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.018843583,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.019013042,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.019046416,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.018952792,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.019033667,
+          "depth": 0.015
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "output": {
+        "shape": [
+          5000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "device": "mps:0",
+        "strides_elements": [
+          4000,
+          1
+        ],
+        "contiguous": true
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.0191506305,
+        "median_seconds": 0.019076479,
+        "sample_stddev_seconds": 0.00022570005215035382,
+        "min_seconds": 0.018843583,
+        "max_seconds": 0.019573666,
+        "mean_95pct_ci_seconds": [
+          0.019073304769166664,
+          0.019232656475000002
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    },
+    "constructor": {
+      "warmups": [
+        {
+          "seconds": 0.015270416,
+          "depth": null
+        },
+        {
+          "seconds": 0.015204875,
+          "depth": null
+        },
+        {
+          "seconds": 0.015152625,
+          "depth": null
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.015099458,
+          "depth": null
+        },
+        {
+          "seconds": 0.0150335,
+          "depth": null
+        },
+        {
+          "seconds": 0.0151175,
+          "depth": null
+        },
+        {
+          "seconds": 0.014957583,
+          "depth": null
+        },
+        {
+          "seconds": 0.01505775,
+          "depth": null
+        },
+        {
+          "seconds": 0.015087625,
+          "depth": null
+        },
+        {
+          "seconds": 0.015010292,
+          "depth": null
+        },
+        {
+          "seconds": 0.015109583,
+          "depth": null
+        },
+        {
+          "seconds": 0.015059583,
+          "depth": null
+        },
+        {
+          "seconds": 0.015039375,
+          "depth": null
+        },
+        {
+          "seconds": 0.014988375,
+          "depth": null
+        },
+        {
+          "seconds": 0.015044083,
+          "depth": null
+        },
+        {
+          "seconds": 0.015132584,
+          "depth": null
+        },
+        {
+          "seconds": 0.015177,
+          "depth": null
+        },
+        {
+          "seconds": 0.014971166,
+          "depth": null
+        },
+        {
+          "seconds": 0.015081791,
+          "depth": null
+        },
+        {
+          "seconds": 0.014985125,
+          "depth": null
+        },
+        {
+          "seconds": 0.015251,
+          "depth": null
+        },
+        {
+          "seconds": 0.015007834,
+          "depth": null
+        },
+        {
+          "seconds": 0.015023791,
+          "depth": null
+        },
+        {
+          "seconds": 0.015062,
+          "depth": null
+        },
+        {
+          "seconds": 0.015060625,
+          "depth": null
+        },
+        {
+          "seconds": 0.015136084,
+          "depth": null
+        },
+        {
+          "seconds": 0.015043417,
+          "depth": null
+        },
+        {
+          "seconds": 0.0150435,
+          "depth": null
+        },
+        {
+          "seconds": 0.015019333,
+          "depth": null
+        },
+        {
+          "seconds": 0.015046,
+          "depth": null
+        },
+        {
+          "seconds": 0.015020292,
+          "depth": null
+        },
+        {
+          "seconds": 0.015053042,
+          "depth": null
+        },
+        {
+          "seconds": 0.0150155,
+          "depth": null
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.015057826366666667,
+        "median_seconds": 0.0150450415,
+        "sample_stddev_seconds": 6.232799009936425e-05,
+        "min_seconds": 0.014957583,
+        "max_seconds": 0.015251,
+        "mean_95pct_ci_seconds": [
+          0.015036814716666666,
+          0.015081734171666668
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    },
+    "new_frame": {
+      "warmups": [
+        {
+          "seconds": 0.010137417,
+          "depth": null
+        },
+        {
+          "seconds": 0.009933666,
+          "depth": null
+        },
+        {
+          "seconds": 0.00999425,
+          "depth": null
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.009930083,
+          "depth": null
+        },
+        {
+          "seconds": 0.009965667,
+          "depth": null
+        },
+        {
+          "seconds": 0.009944833,
+          "depth": null
+        },
+        {
+          "seconds": 0.010108834,
+          "depth": null
+        },
+        {
+          "seconds": 0.010044625,
+          "depth": null
+        },
+        {
+          "seconds": 0.009907917,
+          "depth": null
+        },
+        {
+          "seconds": 0.009957583,
+          "depth": null
+        },
+        {
+          "seconds": 0.010292042,
+          "depth": null
+        },
+        {
+          "seconds": 0.01009525,
+          "depth": null
+        },
+        {
+          "seconds": 0.009982666,
+          "depth": null
+        },
+        {
+          "seconds": 0.009950667,
+          "depth": null
+        },
+        {
+          "seconds": 0.009916417,
+          "depth": null
+        },
+        {
+          "seconds": 0.0098845,
+          "depth": null
+        },
+        {
+          "seconds": 0.009922,
+          "depth": null
+        },
+        {
+          "seconds": 0.010259042,
+          "depth": null
+        },
+        {
+          "seconds": 0.010029125,
+          "depth": null
+        },
+        {
+          "seconds": 0.010019542,
+          "depth": null
+        },
+        {
+          "seconds": 0.010006875,
+          "depth": null
+        },
+        {
+          "seconds": 0.010263375,
+          "depth": null
+        },
+        {
+          "seconds": 0.010198333,
+          "depth": null
+        },
+        {
+          "seconds": 0.010240334,
+          "depth": null
+        },
+        {
+          "seconds": 0.01035425,
+          "depth": null
+        },
+        {
+          "seconds": 0.010301458,
+          "depth": null
+        },
+        {
+          "seconds": 0.010195166,
+          "depth": null
+        },
+        {
+          "seconds": 0.010048667,
+          "depth": null
+        },
+        {
+          "seconds": 0.010211833,
+          "depth": null
+        },
+        {
+          "seconds": 0.010120584,
+          "depth": null
+        },
+        {
+          "seconds": 0.01036375,
+          "depth": null
+        },
+        {
+          "seconds": 0.010229875,
+          "depth": null
+        },
+        {
+          "seconds": 0.010208542,
+          "depth": null
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.010098461166666666,
+        "median_seconds": 0.0100719585,
+        "sample_stddev_seconds": 0.00014920758051073616,
+        "min_seconds": 0.0098845,
+        "max_seconds": 0.01036375,
+        "mean_95pct_ci_seconds": [
+          0.010046067190000002,
+          0.010149823230833332
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    },
+    "resident": {
+      "warmups": [
+        {
+          "seconds": 0.010008792,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009455167,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009396083,
+          "depth": 0.005
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.00934725,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009392,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.009402333,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.009411167,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.009361833,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.009283416,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.0092535,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.009246333,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.009301958,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.00932125,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.009260459,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009353458,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.009363125,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.009348917,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.009274625,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.009347375,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.009278125,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.0093485,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.009269709,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.009330542,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.009395042,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009250333,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.00929,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.00923975,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.009263375,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.00934875,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.009269833,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.009250792,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.00932025,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.009302167,
+          "depth": 0.015
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "output": {
+        "shape": [
+          5000,
+          4000
+        ],
+        "dtype": "torch.float32",
+        "device": "mps:0",
+        "strides_elements": [
+          4000,
+          1
+        ],
+        "contiguous": true
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.009314205566666667,
+        "median_seconds": 0.009311208500000001,
+        "sample_stddev_seconds": 5.1905497597795005e-05,
+        "min_seconds": 0.00923975,
+        "max_seconds": 0.009411167,
+        "mean_95pct_ci_seconds": [
+          0.009296195866666667,
+          0.009333056606666666
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    },
+    "host": {
+      "warmups": [
+        {
+          "seconds": 0.010312666,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009797792,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009734375,
+          "depth": 0.005
+        }
+      ],
+      "trials": [
+        {
+          "seconds": 0.009908,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009825042,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.009784209,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.009721959,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.009845916,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.009699708,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.009693708,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.009701167,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.009800875,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.00974,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.009884084,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.009796167,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.00975,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.009656291,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.009743708,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.009750291,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.009718625,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.009786333,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.009946416,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.010085208,
+          "depth": 0.015
+        },
+        {
+          "seconds": 0.010117167,
+          "depth": 0.005
+        },
+        {
+          "seconds": 0.0099415,
+          "depth": 0.0061111111111111106
+        },
+        {
+          "seconds": 0.009891834,
+          "depth": 0.007222222222222222
+        },
+        {
+          "seconds": 0.0102035,
+          "depth": 0.008333333333333333
+        },
+        {
+          "seconds": 0.010125125,
+          "depth": 0.009444444444444443
+        },
+        {
+          "seconds": 0.010073125,
+          "depth": 0.010555555555555554
+        },
+        {
+          "seconds": 0.010017958,
+          "depth": 0.011666666666666665
+        },
+        {
+          "seconds": 0.009814333,
+          "depth": 0.012777777777777777
+        },
+        {
+          "seconds": 0.009874459,
+          "depth": 0.013888888888888888
+        },
+        {
+          "seconds": 0.009871458,
+          "depth": 0.015
+        }
+      ],
+      "diagnostics_before": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "output": {
+        "shape": [
+          5000,
+          4000
+        ],
+        "dtype": "float32",
+        "strides_bytes": [
+          16000,
+          4
+        ]
+      },
+      "summary": {
+        "trials": 30,
+        "mean_seconds": 0.009858938866666667,
+        "median_seconds": 0.0098196875,
+        "sample_stddev_seconds": 0.00014706852230114955,
+        "min_seconds": 0.009656291,
+        "max_seconds": 0.0102035,
+        "mean_95pct_ci_seconds": [
+          0.009809575639999998,
+          0.00991242768
+        ],
+        "ci_method": "seeded percentile bootstrap of individual trial means",
+        "bootstrap_samples": 10000
+      },
+      "diagnostics_after": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      }
+    }
+  },
+  "calibration_only": null,
+  "started_utc": "2026-12-10T12:12:15.577187+00:00",
+  "initial_compilation_diagnostics": {
+    "cached_layouts": 0,
+    "capacity": 32,
+    "ready_layouts": 0,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "first_in_process": {
+    "constructor_seconds": 0.136492375,
+    "refocus_seconds": 1.059527834,
+    "constructor_and_refocus_seconds": 1.196020209,
+    "scope": "Direct constructor then first refocus; intermediate synchronization separates costs; no metadata work between them; disk compilation caches may exist."
+  },
+  "engine": {
+    "fft_size": "exact",
+    "original_shape": [
+      5000,
+      4000
+    ],
+    "geometric_shape": [
+      5000,
+      4000
+    ],
+    "padded_shape": [
+      5000,
+      4000
+    ],
+    "crop_region": {
+      "top": 0,
+      "bottom": 5000,
+      "left": 0,
+      "right": 4000
+    },
+    "spectrum": {
+      "shape": [
+        5000,
+        4000
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        4000,
+        1
+      ],
+      "contiguous": true
+    },
+    "unit_kernel": {
+      "shape": [
+        5000,
+        4000
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        4000,
+        1
+      ],
+      "contiguous": true
+    },
+    "effective_fusion": "compiled",
+    "pure_phase": true
+  },
+  "resident_output": {
+    "shape": [
+      5000,
+      4000
+    ],
+    "dtype": "torch.float32",
+    "device": "mps:0",
+    "strides_elements": [
+      4000,
+      1
+    ],
+    "contiguous": true
+  },
+  "post_first_compilation_diagnostics": {
+    "cached_layouts": 1,
+    "capacity": 32,
+    "ready_layouts": 1,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "new_frame_input_sha256": "e999d182898ae3e29fc2669d5c7395f95524addfdf963f54f396297cab500aed",
+  "requested_depth_cycle": [
+    0.005,
+    0.0061111111111111106,
+    0.007222222222222222,
+    0.008333333333333333,
+    0.009444444444444443,
+    0.010555555555555554,
+    0.011666666666666665,
+    0.012777777777777777,
+    0.013888888888888888,
+    0.015
+  ],
+  "scalar_phase_cycle_float32": [
+    59052.4921875,
+    72175.2734375,
+    85298.046875,
+    98420.8203125,
+    111543.6015625,
+    124666.375,
+    137789.15625,
+    150911.921875,
+    164034.703125,
+    177157.484375
+  ],
+  "timing_scopes": {
+    "constructor_refocus": "Direct public constructor from host tensor plus resident refocus, one synchronization at end",
+    "new_frame_refocus": "Direct public new_frame from host tensor plus resident refocus, one synchronization at end",
+    "constructor": "Warm public constructor from host tensor through completed spectrum/coefficient preparation",
+    "new_frame": "Warm public new_frame from host tensor through completed spectrum, reusing window/background/coefficient",
+    "resident": "Prepared public refocus through completed device tensor",
+    "host": "Prepared public refocus through completed NumPy output, including readback"
+  },
+  "completed_utc": "2026-12-10T12:12:19.909025+00:00"
+}

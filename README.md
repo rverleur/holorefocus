@@ -4,7 +4,7 @@ Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation ke
 
 The forward transform pads and transforms x first, then extends those transformed rows and transforms y. The inverse transform runs x first, crops that spatial axis, then transforms and crops y. This avoids redundant transforms while preserving the full padded frequency grid and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-Main (`e1788e7`) averaged **39.7 ms** for completed GPU refocusing, **41.1 ms** with NumPy output, and **441.7 ms** for a ten-depth projection of a 5000×4000 image on Apple M4 Max. These warmed public API calls were **1.40–1.46× faster** than the same package with fusion disabled, over 30 trials. See [the measured intervals, startup cost, and numerical validation](benchmarks/README.md#public-api-fusion-on-main-e1788e7).
+On Apple M4 Max, the default 5000×4000 workload averaged **131.9 ms for construction + refocus**, or **88.4 ms for `new_frame` + refocus**, over 30 trials on main (`5d70859`). These are warmed, directly measured workflows. The first construction + refocus in a fresh process took **1.47 s**, including lazy first-refocus compilation/cache loading. See [the workflow comparisons, intervals, startup cost, and numerical checks](benchmarks/README.md#automatic-fft-sizing-on-main-5d70859).
 
 ## Install
 
@@ -95,12 +95,14 @@ FFT sizing runs after geometric padding. Automatic sizing considers rounding
 neither, either, or both dimensions to their next powers of two. It uses an
 offline CPU/MPS cost model, without benchmarking during construction. The score
 balances construction + refocusing with `new_frame()` + refocusing, requiring
-at least a 5% predicted saving before rounding. Extra
-cells extend the bottom/right edges using the selected padding mode; requested
+at least a 5% predicted saving before rounding. Extra cells extend the
+bottom/right edges using the selected padding mode; requested
 geometric margins and output crop coordinates remain unchanged. Other backends
 retain the exact geometric size unless `fft_size="power2"` is requested.
 Grid changes can change the refocused amplitudes; this is an efficiency
 policy, not an error bound. Use `fft_size="exact"` to disable extra FFT padding.
+For many depths on one cached spectrum, `fft_size="power2"` can be faster;
+automatic sizing balances preparation and refocusing costs.
 
 Inspect `device`, `original_shape`, and `padded_shape` for device/layout metadata.
 `holo.wavelength` and `holo.pixel_pitch` retain dimensional optical settings.
