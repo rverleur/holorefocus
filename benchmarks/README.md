@@ -52,7 +52,7 @@ the smooth case stayed exact, with no retuning from the
 [held-out results](results/fft_policy_heldout_summary.json). The final suite
 passed **391 tests with two skips**.
 
-All-pixel validation at 5/10/15 mm agreed with independent full-padding
+All-pixel validation at 5/10/15 mm agreed with independent float32 full-padding
 FFT2/IFFT2 on each **same grid** within **2.99e-7** of the prepared-input peak.
 Across different domains, the [default-padding check](results/fft_policy_main/mps_default_5000x4000_validation.json)
 reached **2.65e-4** pairwise, or **2.35e-4** for auto versus power2. The
