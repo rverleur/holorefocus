@@ -13,6 +13,7 @@ import importlib.metadata
 import importlib.util
 import inspect
 import json
+import math
 from pathlib import Path
 import platform
 import statistics
@@ -251,6 +252,48 @@ def _summarize(times, config):
     }
 
 
+def _sampling_metadata(engine, config, depths, *, projection_steps=None):
+    """Record the actual device float32 samples, outside measured API calls."""
+    depths = [float(depth) for depth in depths]
+    steps = config.depth_count if projection_steps is None else projection_steps
+    current = hasattr(engine, "core")
+    report = {
+        "depth_sampling_model": "dimensionless_phase_float32" if current else "dimensional_depth_float32",
+        "refocus_requested_depths_m": depths,
+        "projection_requested_bounds_m": [config.depth_min, config.depth_max],
+    }
+    if current:
+        phases = torch.tensor([(depth / config.wavelength) * math.tau for depth in depths],
+                              device=engine.device, dtype=torch.float32)
+        projection_phases = torch.linspace(
+            (config.depth_min / config.wavelength) * math.tau,
+            (config.depth_max / config.wavelength) * math.tau,
+            steps, device=engine.device, dtype=torch.float32,
+        )
+        report["refocus_phase_float32_rad"] = phases.cpu().tolist()
+        report["projection_phase_float32_rad"] = projection_phases.cpu().tolist()
+        # Match the dimensional wrapper's device operations and their rounding.
+        projection_depths = (projection_phases / math.tau) * config.wavelength
+    else:
+        report["refocus_float32_depths_m"] = [float(np.float32(depth)) for depth in depths]
+        projection_depths = torch.linspace(config.depth_min, config.depth_max, steps,
+                                          device=engine.device, dtype=torch.float32)
+        report["projection_legacy_float32_depths_m"] = projection_depths.cpu().tolist()
+    report["projection_result_depths_m"] = projection_depths.cpu().tolist()
+    return report
+
+
+def _require_legacy_depth_sampling():
+    """Keep historical strict comparisons from claiming current phase equivalence."""
+    if hasattr(_class("current"), "_phase_distances"):
+        raise ValueError(
+            "This strict legacy validator assumes dimensional float32 depth sampling. "
+            "The current carrier-removed core samples float32 phase distances instead; "
+            "use benchmarks.validate_dimensionless.validate for current accuracy checks "
+            "against independent float64 physics."
+        )
+
+
 def benchmark(backend, operation, output_path, config=None):
     """Measure reference/reference_bdf2/current and resident/host/projection."""
     config = _config(config)
@@ -268,12 +311,8 @@ def benchmark(backend, operation, output_path, config=None):
         engine, synchronize, prepared = _prepare(backend, config)
         report.update(prepared)
         depths = np.linspace(config.depth_min, config.depth_max, config.depth_count).tolist()
-        report["refocus_requested_depths_m"] = depths
-        report["refocus_float32_depths_m"] = [float(np.float32(depth)) for depth in depths]
-        report["depth_sequence_m"] = (torch.linspace(
-            config.depth_min, config.depth_max, config.depth_count,
-            device=engine.device, dtype=torch.float32,
-        ).cpu().tolist() if operation == "projection" else depths)
+        report.update(_sampling_metadata(engine, config, depths))
+        report["depth_sequence_m"] = report["projection_result_depths_m"] if operation == "projection" else depths
         for phase, count in (("warmups", config.warmup_trials), ("measurements", config.trials)):
             report["status"] = phase
             for trial in range(count):
