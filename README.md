@@ -93,11 +93,13 @@ Hann apodization precedes padding; it does not replace the propagation margin. R
 
 FFT sizing runs after geometric padding. Automatic sizing considers rounding
 neither, either, or both dimensions to their next powers of two. It uses an
-offline CPU/MPS cost model, without benchmarking during construction. Extra
+offline CPU/MPS cost model, without benchmarking during construction. The score
+balances construction + refocusing with `new_frame()` + refocusing, requiring
+at least a 5% predicted saving before rounding. Extra
 cells extend the bottom/right edges using the selected padding mode; requested
 geometric margins and output crop coordinates remain unchanged. Other backends
 retain the exact geometric size unless `fft_size="power2"` is requested.
-Grid changes can change the refocused amplitudes slightly; this is an efficiency
+Grid changes can change the refocused amplitudes; this is an efficiency
 policy, not an error bound. Use `fft_size="exact"` to disable extra FFT padding.
 
 Inspect `device`, `original_shape`, and `padded_shape` for device/layout metadata.

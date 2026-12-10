@@ -7,21 +7,20 @@ cells are placed by preprocessing, preserving its boundary-extension rules.
 
 from numbers import Integral
 
-# Initial relative costs from the development FFT study on M4 Max/PyTorch 2.15.
-# Benchmarks exercise complete construction and propagation with fusion enabled.
+# Coarse ranking weights from M4 Max/PyTorch 2.15 workflow measurements.
+# Score one constructed frame and one reused frame, each followed by refocusing.
+# Include optical-kernel construction separately from the staged forward FFT.
 # Unknown backends keep the exact requested extent; no runtime autotuning occurs.
 _PROFILES: dict[str, dict[str, int]] = {
     "cpu": {
         "radix2": 10, "radix3": 8, "radix5": 8, "radix7": 8, "rough": 35,
         "grid": 100, "prepare_grid": 100, "input": 50, "output": 50,
-        "overhead": 0, "refocus_count": 10, "minimum_gain_percent": 5,
-        "expansion_numerator": 3, "expansion_denominator": 2,
+        "overhead": 0, "kernel_grid": 250, "minimum_gain_percent": 5,
     },
     "mps": {
-        "radix2": 1, "radix3": 1, "radix5": 8, "radix7": 8, "rough": 24,
-        "grid": 250, "prepare_grid": 250, "input": 139, "output": 139,
-        "overhead": 3_500_000_000, "refocus_count": 10, "minimum_gain_percent": 5,
-        "expansion_numerator": 3, "expansion_denominator": 2,
+        "radix2": 1, "radix3": 1, "radix5": 8, "radix7": 8, "rough": 48,
+        "grid": 150, "prepare_grid": 250, "input": 139, "output": 139,
+        "overhead": 3_500_000_000, "kernel_grid": 250, "minimum_gain_percent": 5,
     },
 }
 
@@ -51,7 +50,8 @@ def _estimated_work(original, shape, profile):
     # inverse FFT. Spatial pruning reduces the second axis to original columns.
     refocus = height * _fft_work(width, profile) + columns * _fft_work(height, profile)
     refocus += profile["grid"] * pixels + profile["output"] * rows * columns
-    return profile["overhead"] + forward + profile["refocus_count"] * refocus
+    kernel = profile["kernel_grid"] * pixels
+    return profile["overhead"] + 2 * forward + kernel + 2 * refocus
 
 
 def _shape(value, name):
@@ -86,9 +86,6 @@ def choose_fft_shape(original_shape, geometric_shape, *, policy="auto", device_t
     base_cost = _estimated_work(original, exact, profile)
     best_shape, best_cost = exact, base_cost
     for shape in choices:
-        if any(target * profile["expansion_denominator"] > base * profile["expansion_numerator"]
-               for target, base in zip(shape, exact)):
-            continue
         cost = _estimated_work(original, shape, profile)
         if (cost, shape[0] * shape[1], shape) < (best_cost, best_shape[0] * best_shape[1], best_shape):
             best_shape, best_cost = shape, cost
