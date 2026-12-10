@@ -41,7 +41,7 @@ See [examples/refocus.py](examples/refocus.py) for an IDE-ready script with conf
 
 Inputs may be NumPy arrays or PyTorch tensors. Images must be real, nonempty, two-dimensional arrays; inputs are converted to float32 on the selected device. An optional background must have the image's shape or shape `(1, 1)`. Background normalization clamps its denominator to float32 epsilon and clips negative normalized image values to zero.
 
-`new_frame(image)` reuses this object's background, window, padding, device and propagation coefficient. It prepares an independent spectrum using staged padding; previous frames remain valid. The image must have the same shape. There is no global cache shared by unrelated holograms.
+`new_frame(image)` reuses this object's background, window, padding, device and propagation coefficient. It prepares an independent spectrum using staged padding; previous frames remain valid. The image must have the same shape. Unrelated holograms do not share optical data.
 
 ## Dimensionless core
 
@@ -65,7 +65,7 @@ gives the underlying propagation law. Signed evanescent propagation is retained.
 
 Returned results remain valid after later calls. Tensor results retain autograd for tensor inputs; NumPy output detaches from autograd.
 
-`minimum_amplitude_projection(min_depth, max_depth, *, steps, batch_size=1, output="tensor")` requires an explicit number of steps and returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in metres. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. The default tensor stays on the selected device; use `output="numpy"` for a host array.
+`minimum_amplitude_projection(min_depth, max_depth, *, steps, batch_size=1, output="tensor")` requires an explicit number of steps and returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in the constructor's length unit. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. The default tensor stays on the selected device; use `output="numpy"` for a host array.
 
 For large images, keep projection `batch_size=1` initially. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
 
@@ -78,8 +78,8 @@ For inference with gradient-enabled input tensors, wrap construction and calls i
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `image` | Required | Real 2-D NumPy array or tensor. |
-| `wavelength` | Required | Positive wavelength in metres. |
-| `pixel_pitch` | Required | Positive pixel spacing in metres. |
+| `wavelength` | Required | Positive wavelength in your chosen length unit. |
+| `pixel_pitch` | Required | Positive pixel spacing in the same unit. |
 | `background` | `None` | Normalization frame, image-shaped or `(1, 1)`. |
 | `padding_factor` | `1.0` | Nonnegative symmetric margin: `int(factor * dimension)` on each side. |
 | `use_next_power_of_two` | `True` | Extend the padded bottom/right edges to power-of-two dimensions. |
@@ -87,6 +87,7 @@ For inference with gradient-enabled input tensors, wrap construction and calls i
 | `padding_mode` | `"replicate"` | `"constant"`, `"replicate"`, `"reflect"`, or `"circular"`. |
 | `padding_value` | `0.0` | Value used for constant padding. |
 | `device` | `"auto"` | Device selection described above. |
+| `fusion` | `"auto"` | Automatic pointwise fusion, `"eager"` to disable, or `"compiled"` to request compilation explicitly. |
 
 Hann apodization precedes padding; it does not replace the propagation margin. Reflect and circular padding follow PyTorch's size restrictions. Changing optical or preprocessing settings requires constructing a new `Hologram`.
 
@@ -94,6 +95,25 @@ Inspect `device`, `original_shape`, and `padded_shape` for device/layout metadat
 `holo.wavelength` and `holo.pixel_pitch` retain dimensional optical settings.
 Dimensionless preprocessing settings, `crop_region`, and the read-only cached
 `spectrum` and `unit_kernel` tensors belong to `holo.core`.
+
+## Pointwise fusion
+
+On Apple MPS, `fusion="auto"` uses `torch.compile` to generate the propagation
+exponential and multiply it by the cached spectrum in one kernel. It applies to
+FFT grids with at least 2048² elements whose frequencies are safely within the
+propagating band. This avoids large intermediate arrays; the FFTs are unchanged.
+CPU, CUDA, smaller grids, evanescent cases and automatic differentiation use
+the eager expression by default. These paths retain the same propagation law.
+
+Compilation is lazy, so the first refocus for a new layout is slower. Up to 32
+compiled layouts/contexts are cached per process, with no optical tensors or
+refocused results retained in that cache. Unsupported automatic compilation
+warns once and falls back to eager execution; explicit `fusion="compiled"`
+raises on compilation failure. Both reverse and forward automatic
+differentiation use eager execution even with that explicit setting.
+`holorefocus.propagation_product.compilation_diagnostics()` reports cache status
+and any fallback reason. Use `fusion="eager"` for latency comparisons or to
+avoid compilation startup cost.
 
 ## Development and measurements
 

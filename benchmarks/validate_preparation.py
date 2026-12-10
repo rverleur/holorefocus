@@ -20,9 +20,11 @@ import torch
 
 if __package__:
     from .benchmark_preparation import ROOT, BenchmarkConfig, _backend, _config, _constructor_options, _crop_metadata, _git_metadata, _inputs, _metadata, _pad_fft, _write
+    from .benchmark_python import _require_legacy_depth_sampling, _sampling_metadata
     from .validate_python import _metrics
 else:
     from benchmark_preparation import ROOT, BenchmarkConfig, _backend, _config, _constructor_options, _crop_metadata, _git_metadata, _inputs, _metadata, _pad_fft, _write
+    from benchmark_python import _require_legacy_depth_sampling, _sampling_metadata
     from validate_python import _metrics
 
 
@@ -102,10 +104,8 @@ def _export(payload):
     filename = f"{backend}_projection.npy"
     report["outputs"].append({"operation": "projection", "steps": payload["projection_steps"], "filename": filename,
                               **_export_array(projection, directory / filename)})
-    report["projection_depths_m"] = torch.linspace(
-        config.depth_min, config.depth_max, payload["projection_steps"],
-        device=engine.device, dtype=torch.float32,
-    ).cpu().tolist()
+    report.update(_sampling_metadata(engine, config, payload["depths"],
+                                     projection_steps=payload["projection_steps"]))
     _write(directory / f"{backend}.json", report)
     print(f"{backend}: exported refocus and projection validation outputs", flush=True)
 
@@ -145,7 +145,10 @@ def validate(
     amplitude_normalized_rmse_limit=1e-5, amplitude_absolute_error_limit=2e-5,
     require_exact_projection_depths=True,
 ):
-    """Check complex spectra and final amplitudes/depths independently of timing."""
+    """Historical spectrum/output check for a dimensional-depth current backend.
+
+    Current carrier-removed propagation uses validate_dimensionless instead.
+    """
     config = _config(config)
     depths = tuple(float(depth) for depth in depths)
     if not depths or not np.isfinite(depths).all():
@@ -160,6 +163,7 @@ def validate(
     )
     if any(not np.isfinite(value) or value < 0 for value in limits.values()):
         raise ValueError("Validation limits must be finite and nonnegative")
+    _require_legacy_depth_sampling()
     output_path = Path(output_path or ROOT / "benchmarks/results/separable_padding/validation.json").resolve()
     report = {
         "status": "running", "started_utc": datetime.now(timezone.utc).isoformat(),
@@ -180,7 +184,7 @@ def validate(
                 report["backends"][backend] = json.loads((directory / f"{backend}.json").read_text())
                 _write(output_path, report)
             reference, current = report["backends"]["reference_bdf2"], report["backends"]["current"]
-            for key in ("input_sha256", "original_shape", "padded_shape", "crop_region", "actual_device", "projection_depths_m"):
+            for key in ("input_sha256", "original_shape", "padded_shape", "crop_region", "actual_device", "depth_sampling_model", "projection_result_depths_m"):
                 if reference[key] != current[key]:
                     raise AssertionError(f"Validation backends differ in {key}")
             report["input_sha256"] = reference["input_sha256"]

@@ -185,30 +185,38 @@ repeated-trial benchmark results.
 
 ## Reproduce from an IDE
 
-Use the project's Python 3.12.8 environment and first install the current source
-with `uv sync --locked --extra test`. Edit the configuration blocks at the bottom
-of `benchmark_python.py` and `validate_python.py`, then run those files separately.
-The default benchmark launches all six reference/current × resident/host/projection
-cases. The functions can also be called directly:
+Use the project's Python 3.12.8 environment and install the current source with
+`uv sync --locked --extra test`. Edit the configuration blocks at the bottom of
+`benchmark_python.py` and `validate_dimensionless.py`, then run those files
+separately. The functions can also be called directly:
 
 ```python
 from benchmarks.benchmark_python import BenchmarkConfig, run_benchmarks
-from benchmarks.validate_python import validate
+from benchmarks.validate_dimensionless import ValidationConfig, validate
 
-config = BenchmarkConfig()
-results_directory = "benchmarks/results/api_cleanup"
-validate(config, output_path=f"{results_directory}/validation.json")
-run_benchmarks(config, output_directory=results_directory, backends=("current",))
+results_directory = "benchmarks/results/current"
+validate(ValidationConfig(), output_path=f"{results_directory}/physics_validation.json")
+run_benchmarks(BenchmarkConfig(), output_directory=results_directory, backends=("current",))
 ```
 
-Validation runs outside timings in two isolated worker processes. It compares
-every pixel at 5, 10, and 15 mm plus a ten-depth minimum projection. Temporary
-arrays are removed when validation finishes; only metrics and provenance remain.
-Amplitude errors, bitwise equality, and projection-depth mismatches are reported
-separately. Depth mismatches fail by default. The validator checks that both
-engines received identical inputs, padded dimensions, and float32 depth sequences.
+Accuracy validation runs outside timings in isolated worker processes. It
+compares every pixel at 0, 5, and 15 mm against independent CPU float64 dimensional
+propagation, using the same float32 prepared image for all implementations. The
+maximum absolute error is normalized by the peak prepared input; the default
+limit is `1e-3`. This check validates refocused amplitudes, not minimum-projection
+depth maps. Temporary arrays are removed; metrics and provenance remain.
 
-The example reruns only the current package. Omit `backends` to rerun both
-implementations. The validator's IDE `output_path` defaults to the cleanup directory
-as shown above to preserve the historical validation report. Constructor fields
-are individual observations, not averaged setup-performance comparisons.
+Current propagation converts requested metre depths to phase distances before
+float32 rounding. Projection samples a float32 phase linspace and converts the
+selected phase back to metres. Benchmark reports retain requested metre depths,
+actual float32 phase samples in order, and dimensional projection-result depths.
+Legacy reports instead record dimensional float32 samples. Carrier removal
+improves float32 accuracy, so identical float32 sampling or output bits across
+these implementations is not assumed.
+
+The historical strict tools `validate_python.py` and `validate_preparation.py`
+retain their original dimensional-backend comparisons and now reject the current
+phase-based API before launching workers, with a pointer to the physics validator.
+The separate forward-preparation timing tool remains available. The example
+benchmarks only the current package; omit `backends` to time both implementations.
+Constructor fields are individual observations, not averaged setup comparisons.

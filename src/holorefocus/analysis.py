@@ -17,6 +17,8 @@ def compute_minimum_amplitude_projection(
     *,
     steps: int,
     batch_size: int,
+    method: str = "auto",
+    pure_phase: bool = False,
 ) -> torch.Tensor:
     """Compute a projection tensor from validated bounds and batch settings.
 
@@ -44,6 +46,7 @@ def compute_minimum_amplitude_projection(
     for depth_batch in depths.split(batch_size):
         cropped_batch = refocus_stack(
             spectrum, unit_kernel, depth_batch, crop_region=crop_region,
+            method=method, pure_phase=pure_phase,
         )
 
         # A vectorized per-batch minimum keeps the logic clearer and avoids the

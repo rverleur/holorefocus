@@ -1,4 +1,4 @@
-"""Full-size original/current comparison, separate from all timing runs."""
+"""Historical strict dimensional-depth comparison; current accuracy uses validate_dimensionless."""
 
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
@@ -13,9 +13,9 @@ import traceback
 import numpy as np
 
 if __package__:
-    from .benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _host_refocus, _metadata, _prepare, _projection, _write
+    from .benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _host_refocus, _metadata, _prepare, _projection, _require_legacy_depth_sampling, _sampling_metadata, _write
 else:
-    from benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _host_refocus, _metadata, _prepare, _projection, _write
+    from benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _host_refocus, _metadata, _prepare, _projection, _require_legacy_depth_sampling, _sampling_metadata, _write
 
 
 def _export(payload):
@@ -50,12 +50,8 @@ def _export(payload):
     projection = _projection(engine, backend, projection_config)
     synchronize()
     save(projection, f"{backend}_projection.npy", operation="projection", steps=projection_config.depth_count)
-    # Use the same float32 device linspace as the public projection method.
-    import torch
-    metadata["projection_depths_m"] = torch.linspace(
-        config.depth_min, config.depth_max, projection_config.depth_count,
-        device=engine.device, dtype=torch.float32,
-    ).cpu().tolist()
+    metadata.update(_sampling_metadata(engine, config, payload["depths"],
+                                       projection_steps=projection_config.depth_count))
     _write(directory / f"{backend}.json", metadata)
     print(f"{backend}: validated/exported {projection_config.depth_count}-depth projection", flush=True)
 
@@ -117,6 +113,7 @@ def validate(
         raise ValueError("projection_steps must be positive")
     if not np.isfinite([normalized_rmse_limit, max_absolute_error_limit]).all() or min(normalized_rmse_limit, max_absolute_error_limit) < 0:
         raise ValueError("Validation limits must be finite and nonnegative")
+    _require_legacy_depth_sampling()
     output_path = Path(output_path or ROOT / "benchmarks/results/api_cleanup/validation.json").resolve()
     report = {
         "status": "running", "started_utc": datetime.now(timezone.utc).isoformat(),
@@ -137,7 +134,7 @@ def validate(
                 report["backends"][backend] = json.loads((directory / f"{backend}.json").read_text())
                 _write(output_path, report)
             reference, current = report["backends"]["reference"], report["backends"]["current"]
-            for key in ("input_sha256", "original_shape", "padded_shape", "actual_device", "projection_depths_m"):
+            for key in ("input_sha256", "original_shape", "padded_shape", "actual_device", "depth_sampling_model", "projection_result_depths_m"):
                 if reference[key] != current[key]:
                     raise AssertionError(f"Backends differ in {key}")
             if reference["original_shape"] != [config.height, config.width]:

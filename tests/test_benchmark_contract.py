@@ -83,3 +83,40 @@ def test_summary_preserves_samples_and_is_reproducible():
     assert actual["max_seconds"] == 6.0
     with pytest.raises(ValueError):
         _config(BenchmarkConfig(trials=0))
+
+
+@pytest.mark.parametrize("current", [False, True])
+def test_sampling_metadata_tracks_actual_units_and_device_rounding(current):
+    import math
+    from types import SimpleNamespace
+    import torch
+    from benchmarks.benchmark_python import _sampling_metadata
+    config = BenchmarkConfig(device="cpu", depth_count=7)
+    engine = SimpleNamespace(device=torch.device("cpu"), **({"core": object()} if current else {}))
+    depths = [0.015, 0.005, 0.010]
+    report = _sampling_metadata(engine, config, depths)
+    assert report["refocus_requested_depths_m"] == depths
+    if current:
+        phases = torch.tensor([(depth / config.wavelength) * math.tau for depth in depths], dtype=torch.float32)
+        projection = torch.linspace((config.depth_min / config.wavelength) * math.tau,
+                                    (config.depth_max / config.wavelength) * math.tau, 7)
+        assert report["refocus_phase_float32_rad"] == phases.tolist()
+        assert report["projection_phase_float32_rad"] == projection.tolist()
+        assert report["projection_result_depths_m"] == ((projection / math.tau) * config.wavelength).tolist()
+        assert "refocus_float32_depths_m" not in report
+    else:
+        projection = torch.linspace(config.depth_min, config.depth_max, 7)
+        assert report["refocus_float32_depths_m"] == [float(np.float32(value)) for value in depths]
+        assert report["projection_result_depths_m"] == projection.tolist()
+        assert "refocus_phase_float32_rad" not in report
+
+
+@pytest.mark.parametrize("module", ["validate_python", "validate_preparation"])
+def test_historical_validation_rejects_phase_backend_before_workers(module, monkeypatch, tmp_path):
+    import importlib
+    validator = importlib.import_module(f"benchmarks.{module}")
+    monkeypatch.setattr(validator.subprocess, "run", lambda *args, **kwargs: pytest.fail("started a worker"))
+    output = tmp_path / "validation.json"
+    with pytest.raises(ValueError, match="validate_dimensionless"):
+        validator.validate(BenchmarkConfig(device="cpu", height=2, width=3), output)
+    assert not output.exists()

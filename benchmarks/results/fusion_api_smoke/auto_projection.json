@@ -1,0 +1,274 @@
+{
+  "config": {
+    "height": 512,
+    "width": 384,
+    "seed": 20261208,
+    "device": "mps",
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 1,
+    "trials": 2,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 3,
+    "projection_batch_size": 1,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "git": {
+    "commit": "10122b1d7b58c0c9a42d38c74129aae38a6bb71c",
+    "working_tree_dirty": true
+  },
+  "source_sha256": {
+    "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+    "src/holorefocus/core.py": "006c80eeba0764b078c9d1d54d4c7698da244dd3f0eabe1117c0d1b0bfbc81f4",
+    "src/holorefocus/hologram.py": "dcc95f52d5f1b1e02c034c540ed2de3511e8650c9f6f3872c561530b60cafcbb",
+    "src/holorefocus/preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+    "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+    "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+    "benchmarks/benchmark_fusion_api.py": "2ca3b39774b906e63f5b89c888dc0564e11d5424033a438bf8a4a9c14a78acad",
+    "benchmarks/benchmark_python.py": "7536fdf6a92144d5b04594f24d47c8c1f73ed46bc849b57ee9d1729dad9bcc2c"
+  },
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "versions": {
+    "torch": "2.15.0",
+    "numpy": "2.5.5"
+  },
+  "device": "mps",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "input_sha256": "36e9661fd4a3d38f200d512a7f09f49b768f0f0483f3d853ad258e0204146678",
+  "input_shape": [
+    512,
+    384
+  ],
+  "input_dtype": "float32",
+  "input_strides_bytes": [
+    1536,
+    4
+  ],
+  "input_c_contiguous": true,
+  "compiler_cache_environment": {
+    "TORCHINDUCTOR_CACHE_DIR": null,
+    "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+    "TORCHINDUCTOR_AUTOGRAD_CACHE": null,
+    "TRITON_CACHE_DIR": null,
+    "TORCH_COMPILE_CACHE_DIR": null,
+    "PYTORCH_ENABLE_MPS_FALLBACK": null
+  },
+  "compiler_cache_note": "Existing disk caches were not cleared or isolated; unset paths use PyTorch defaults.",
+  "initial_compilation_diagnostics": {
+    "cached_layouts": 0,
+    "capacity": 32,
+    "ready_layouts": 0,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "fusion": "auto",
+  "operation": "projection",
+  "status": "complete",
+  "started_utc": "2026-12-10T03:45:36.038081+00:00",
+  "warmups": [
+    {
+      "seconds": 0.004448583,
+      "depth": null
+    }
+  ],
+  "measurements": [
+    {
+      "seconds": 0.004314709,
+      "depth": null
+    },
+    {
+      "seconds": 0.003596708,
+      "depth": null
+    }
+  ],
+  "timing_scope": "Public 3-depth minimum-amplitude/depth projection through completed NumPy output, batch_size 1",
+  "constructor_seconds": 0.104334583,
+  "constructor_scope": "Single first-in-process constructor; spectrum/kernel preparation and input transfer; no refocus",
+  "engine": {
+    "original_shape": [
+      512,
+      384
+    ],
+    "padded_shape": [
+      2048,
+      2048
+    ],
+    "fusion": "auto",
+    "pure_phase": true,
+    "spectrum": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    },
+    "unit_kernel": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    }
+  },
+  "first_refocus_in_process_seconds": 1.048999375,
+  "first_refocus_scope": "Public scalar refocus, including any lazy compilation/cache loading; existing disk caches may be reused",
+  "first_refocus_output": {
+    "shape": [
+      512,
+      384
+    ],
+    "dtype": "torch.float32",
+    "device": "mps:0",
+    "strides_elements": [
+      384,
+      1
+    ],
+    "contiguous": true
+  },
+  "first_refocus_compilation_diagnostics": {
+    "cached_layouts": 1,
+    "capacity": 32,
+    "ready_layouts": 1,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "new_frame": {
+    "input_sha256": "a2940e392f24cf4b5a1e7e1b4896a3501b33e68b7e9cf72ba936c7d4596a3ad0",
+    "warmups_seconds": [
+      0.002903791
+    ],
+    "times_seconds": [
+      0.002987834,
+      0.002576375
+    ],
+    "scope": "Public new_frame from host tensor through completed spectrum; same optics/window/kernel; output released outside timing",
+    "engine": {
+      "original_shape": [
+        512,
+        384
+      ],
+      "padded_shape": [
+        2048,
+        2048
+      ],
+      "fusion": "auto",
+      "pure_phase": true,
+      "spectrum": {
+        "shape": [
+          2048,
+          2048
+        ],
+        "dtype": "torch.complex64",
+        "device": "mps:0",
+        "strides_elements": [
+          2048,
+          1
+        ],
+        "contiguous": true
+      },
+      "unit_kernel": {
+        "shape": [
+          2048,
+          2048
+        ],
+        "dtype": "torch.complex64",
+        "device": "mps:0",
+        "strides_elements": [
+          2048,
+          1
+        ],
+        "contiguous": true
+      }
+    },
+    "shares_kernel": true,
+    "independent_spectrum": true,
+    "summary": {
+      "trials": 2,
+      "mean_seconds": 0.0027821045000000003,
+      "median_seconds": 0.0027821045000000003,
+      "sample_stddev_seconds": 0.0002909454490802356,
+      "min_seconds": 0.002576375,
+      "max_seconds": 0.002987834,
+      "mean_95pct_ci_seconds": [
+        0.002576375,
+        0.002987834
+      ],
+      "ci_method": "seeded percentile bootstrap of individual trial means",
+      "bootstrap_samples": 10000
+    }
+  },
+  "depth_cycle": [
+    0.005,
+    0.009999999999999998,
+    0.015
+  ],
+  "output": {
+    "shape": [
+      512,
+      384,
+      2
+    ],
+    "dtype": "float32",
+    "strides_bytes": [
+      3072,
+      8,
+      4
+    ],
+    "c_contiguous": true
+  },
+  "summary": {
+    "trials": 2,
+    "mean_seconds": 0.0039557085,
+    "median_seconds": 0.0039557085,
+    "sample_stddev_seconds": 0.0005077033759987221,
+    "min_seconds": 0.003596708,
+    "max_seconds": 0.004314709,
+    "mean_95pct_ci_seconds": [
+      0.003596708,
+      0.004314709
+    ],
+    "ci_method": "seeded percentile bootstrap of individual trial means",
+    "bootstrap_samples": 10000
+  },
+  "final_compilation_diagnostics": {
+    "cached_layouts": 1,
+    "capacity": 32,
+    "ready_layouts": 1,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "completed_utc": "2026-12-10T03:45:37.221491+00:00"
+}

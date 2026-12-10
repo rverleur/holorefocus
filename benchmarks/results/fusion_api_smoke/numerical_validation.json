@@ -1,0 +1,239 @@
+{
+  "config": {
+    "height": 512,
+    "width": 384,
+    "seed": 20261208,
+    "device": "mps",
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 1,
+    "trials": 2,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 3,
+    "projection_batch_size": 1,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "git": {
+    "commit": "10122b1d7b58c0c9a42d38c74129aae38a6bb71c",
+    "working_tree_dirty": true
+  },
+  "source_sha256": {
+    "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+    "src/holorefocus/core.py": "006c80eeba0764b078c9d1d54d4c7698da244dd3f0eabe1117c0d1b0bfbc81f4",
+    "src/holorefocus/hologram.py": "dcc95f52d5f1b1e02c034c540ed2de3511e8650c9f6f3872c561530b60cafcbb",
+    "src/holorefocus/preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+    "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+    "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+    "benchmarks/benchmark_fusion_api.py": "2ca3b39774b906e63f5b89c888dc0564e11d5424033a438bf8a4a9c14a78acad",
+    "benchmarks/benchmark_python.py": "7536fdf6a92144d5b04594f24d47c8c1f73ed46bc849b57ee9d1729dad9bcc2c"
+  },
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "versions": {
+    "torch": "2.15.0",
+    "numpy": "2.5.5"
+  },
+  "device": "mps",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "input_sha256": "36e9661fd4a3d38f200d512a7f09f49b768f0f0483f3d853ad258e0204146678",
+  "input_shape": [
+    512,
+    384
+  ],
+  "input_dtype": "float32",
+  "input_strides_bytes": [
+    1536,
+    4
+  ],
+  "input_c_contiguous": true,
+  "compiler_cache_environment": {
+    "TORCHINDUCTOR_CACHE_DIR": null,
+    "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+    "TORCHINDUCTOR_AUTOGRAD_CACHE": null,
+    "TRITON_CACHE_DIR": null,
+    "TORCH_COMPILE_CACHE_DIR": null,
+    "PYTORCH_ENABLE_MPS_FALLBACK": null
+  },
+  "compiler_cache_note": "Existing disk caches were not cleared or isolated; unset paths use PyTorch defaults.",
+  "initial_compilation_diagnostics": {
+    "cached_layouts": 0,
+    "capacity": 32,
+    "ready_layouts": 0,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "status": "complete",
+  "scalar_results": [
+    {
+      "depth": 0.005,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_pixels": 119354,
+      "max_abs_error": 1.1920928955078125e-07,
+      "rmse": 1.1088428105099212e-08,
+      "normalized_rmse": 5.8974008938861574e-08,
+      "prepared_input_peak": 0.991310179233551,
+      "max_error_over_prepared_input_peak": 1.202542776701335e-07,
+      "eager_sha256": "f56289fb167416b3e32c2fe8d9f6f3e70aa2dce2a7643dafe14455f5ccbb05c8",
+      "auto_sha256": "48271c95ff048ff2fff8a04f9925e7f426b84425c1979d1cd67f8fcefec1f0b0"
+    },
+    {
+      "depth": 0.01,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_pixels": 117626,
+      "max_abs_error": 1.7881393432617188e-07,
+      "rmse": 1.1552294393313986e-08,
+      "normalized_rmse": 6.108731230384993e-08,
+      "prepared_input_peak": 0.991310179233551,
+      "max_error_over_prepared_input_peak": 1.8038141650520023e-07,
+      "eager_sha256": "31a73a707402949877bcf07d44aef33c1a93ed3c5b9cc0b5839146bdf39aab4d",
+      "auto_sha256": "840b837e34e7761c225fae213660b060a6568afa2b82961101991efe7435570f"
+    },
+    {
+      "depth": 0.015,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_pixels": 117860,
+      "max_abs_error": 1.1920928955078125e-07,
+      "rmse": 1.1357965121613596e-08,
+      "normalized_rmse": 6.043433824471566e-08,
+      "prepared_input_peak": 0.991310179233551,
+      "max_error_over_prepared_input_peak": 1.202542776701335e-07,
+      "eager_sha256": "42af44aa59891761f0375d1d98eba728060a5a204641b59af1c0e8167e638227",
+      "auto_sha256": "2884f10149df71b295a74b622cbfc60b66b734fa341332f05e74daf82c963595"
+    }
+  ],
+  "thresholds": {
+    "normalized_rmse": 1e-05,
+    "max_abs_error": 0.0001
+  },
+  "started_utc": "2026-12-10T03:45:33.766357+00:00",
+  "eager_engine": {
+    "original_shape": [
+      512,
+      384
+    ],
+    "padded_shape": [
+      2048,
+      2048
+    ],
+    "fusion": "eager",
+    "pure_phase": true,
+    "spectrum": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    },
+    "unit_kernel": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    }
+  },
+  "prepared_input_peak": 0.991310179233551,
+  "auto_engine": {
+    "original_shape": [
+      512,
+      384
+    ],
+    "padded_shape": [
+      2048,
+      2048
+    ],
+    "fusion": "auto",
+    "pure_phase": true,
+    "spectrum": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    },
+    "unit_kernel": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "torch.complex64",
+      "device": "mps:0",
+      "strides_elements": [
+        2048,
+        1
+      ],
+      "contiguous": true
+    }
+  },
+  "projection": {
+    "amplitude": {
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_pixels": 126927,
+      "max_abs_error": 1.1920928955078125e-07,
+      "rmse": 1.0908763699557413e-08,
+      "normalized_rmse": 6.108145923542668e-08,
+      "prepared_input_peak": 0.991310179233551,
+      "max_error_over_prepared_input_peak": 1.202542776701335e-07
+    },
+    "depth_labels": {
+      "exactly_equal": true,
+      "different_pixels": 0,
+      "different_fraction": 0.0,
+      "max_abs_depth_difference": 0.0,
+      "examples": []
+    },
+    "all_finite": true,
+    "eager_sha256": "e2e8e19c494ecd0120271bbeec2d410363758ab284fb60346c869c99072dc6e7",
+    "auto_sha256": "3fb7b88009d2c93079009be359aacf4b114a2cb53a919fd02c82652fbf95f715"
+  },
+  "compilation_diagnostics": {
+    "cached_layouts": 1,
+    "capacity": 32,
+    "ready_layouts": 1,
+    "failures": [],
+    "capacity_failure": null,
+    "auto_disabled_devices": {},
+    "auto_warning_emitted": false
+  },
+  "amplitude_thresholds_passed": true,
+  "completed_utc": "2026-12-10T03:45:35.258977+00:00",
+  "depth_label_note": "Depth-label discrepancies are reported separately; amplitude tolerance does not establish identical argmin labels."
+}
