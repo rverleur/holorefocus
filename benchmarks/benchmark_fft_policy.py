@@ -8,6 +8,7 @@ numerical checks stay separate. Existing compiler disk caches remain enabled.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -117,6 +119,34 @@ def _construct(image, case, policy, config, device):
     )
 
 
+@contextmanager
+def _calibration_selector(case, candidate, policy):
+    """Override only this isolated worker's internal selector for calibration.
+
+    This is never a public runtime shape override. Every report records the
+    forced candidate; ordinary benchmark calls leave the selector untouched.
+    """
+    if candidate is None:
+        yield None
+        return
+    if policy != "auto" or candidate not in ("round_x", "round_y"):
+        raise ValueError("Calibration candidates are round_x/round_y with fft_size='auto'")
+    original = (case.height, case.width)
+    geometric = tuple(n + 2 * int(case.padding_factor * n) for n in original)
+    rounded = tuple(1 << (n - 1).bit_length() for n in geometric)
+    forced = (geometric[0], rounded[1]) if candidate == "round_x" else (rounded[0], geometric[1])
+
+    def choose(original_shape, geometric_shape, *, policy="auto", device_type="cpu"):
+        if tuple(original_shape) != original or tuple(geometric_shape) != geometric or policy != "auto":
+            raise AssertionError("Unexpected input to the isolated calibration selector")
+        return forced
+
+    details = {"candidate": candidate, "geometric_shape": geometric, "forced_shape": forced,
+               "scope": "Calibration only: this worker patches the internal selector; the public auto decision is bypassed. No public shape-override API is added."}
+    with patch("holorefocus.preprocessing.choose_fft_shape", side_effect=choose):
+        yield details
+
+
 def _tensor_info(value):
     return {"shape": list(value.shape), "dtype": str(value.dtype), "device": str(value.device),
             "strides_elements": list(value.stride()), "contiguous": value.is_contiguous()}
@@ -170,12 +200,18 @@ def _output_info(output, case, device):
     return _tensor_info(output)
 
 
-def benchmark(case, fft_size, output_path, config=None):
+def benchmark(case, fft_size, output_path, config=None, calibration_candidate=None):
     """Time one public policy/case in this process; run_panel isolates workers."""
     case, config = _arguments(case, config)
+    with _calibration_selector(case, calibration_candidate, fft_size) as calibration:
+        return _benchmark(case, fft_size, output_path, config, calibration)
+
+
+def _benchmark(case, fft_size, output_path, config, calibration):
     image, device, sync, report = _environment(case, config)
     image_tensor = torch.from_numpy(image)
     report.update(fft_size=fft_size, status="first_workflow", measurements={},
+                  calibration_only=calibration,
                   started_utc=datetime.now(timezone.utc).isoformat(),
                   initial_compilation_diagnostics=compilation_diagnostics())
     _write(output_path, report)
@@ -309,12 +345,17 @@ def _independent_reference(image, shape, case, config, device):
     return spectrum, coefficient, peak, (top, left)
 
 
-def validation_worker(case, fft_size, output_path, arrays_directory, config=None):
+def validation_worker(case, fft_size, output_path, arrays_directory, config=None, calibration_candidate=None):
     """One independent same-grid worker; validation outputs go to temporary files."""
     case, config = _arguments(case, config)
+    with _calibration_selector(case, calibration_candidate, fft_size) as calibration:
+        return _validation_worker(case, fft_size, output_path, arrays_directory, config, calibration)
+
+
+def _validation_worker(case, fft_size, output_path, arrays_directory, config, calibration):
     image, device, sync, report = _environment(case, config)
     engine = _construct(torch.from_numpy(image), case, fft_size, config, device)
-    report.update(fft_size=fft_size, status="validating", engine=_engine_info(engine, case, fft_size, device), scalar_results=[])
+    report.update(fft_size=fft_size, calibration_only=calibration, status="validating", engine=_engine_info(engine, case, fft_size, device), scalar_results=[])
     _write(output_path, report)
     spectrum, coefficient, peak, (top, left) = _independent_reference(image, tuple(engine.padded_shape), case, config, device)
     report["prepared_input_peak"] = peak
@@ -323,6 +364,7 @@ def validation_worker(case, fft_size, output_path, arrays_directory, config=None
     passed = report["spectrum"]["normalized_rmse"] <= 1e-5
     arrays_directory = Path(arrays_directory)
     arrays_directory.mkdir(parents=True, exist_ok=True)
+    label = f"calibration_{calibration['candidate']}" if calibration else fft_size
     for index, depth in enumerate((config.depth_min, (config.depth_min + config.depth_max) / 2, config.depth_max)):
         phase = torch.tensor((depth / config.wavelength) * math.tau, dtype=torch.float32, device=device)
         reference = torch.fft.ifft2(spectrum * torch.exp(coefficient * phase)).abs()
@@ -331,7 +373,7 @@ def validation_worker(case, fft_size, output_path, arrays_directory, config=None
         metric = _metrics(actual, reference, peak)
         passed = passed and metric["normalized_rmse"] <= 1e-5 and metric["max_error_over_prepared_input_peak"] <= 1e-4
         report["scalar_results"].append({"depth": depth, "phase_float32": float(phase.item()), **metric})
-        np.save(arrays_directory / f"{fft_size}_{index}.npy", actual)
+        np.save(arrays_directory / f"{label}_{index}.npy", actual)
         del reference, actual
         _write(output_path, report)
     report["compilation_diagnostics"] = _diagnostics(report["engine"]["effective_fusion"])
@@ -349,20 +391,27 @@ def _worker(function, arguments):
     subprocess.run([sys.executable, "-c", source], cwd=ROOT, check=True)
 
 
-def validate_case(case, output_path, config=None, policies=("auto", "exact", "power2")):
+def _jobs(policies, calibration_candidates):
+    return [(policy, policy, None) for policy in policies] + [(f"calibration_{candidate}", "auto", candidate) for candidate in calibration_candidates]
+
+
+def validate_case(case, output_path, config=None, policies=("auto", "exact", "power2"), calibration_candidates=()):
     """Fresh same-grid workers, followed by separate unthresholded cross-grid metrics."""
     case, config = _arguments(case, config)
     report = {"case": asdict(case), "config": asdict(config), "status": "validating", "workers": {}, "cross_grid": []}
     with tempfile.TemporaryDirectory(prefix="holorefocus-fft-policy-") as temporary:
         directory = Path(temporary)
-        for policy in policies:
-            path = directory / f"{policy}.json"
+        jobs = _jobs(policies, calibration_candidates)
+        for label, policy, candidate in jobs:
+            path = directory / f"{label}.json"
             _worker("validation_worker", {"case": asdict(case), "fft_size": policy, "output_path": str(path),
-                                           "arrays_directory": str(directory), "config": asdict(config)})
-            report["workers"][policy] = json.loads(path.read_text())
+                                           "arrays_directory": str(directory), "config": asdict(config),
+                                           "calibration_candidate": candidate})
+            report["workers"][label] = json.loads(path.read_text())
             _write(output_path, report)
-        for i, policy in enumerate(policies):
-            for reference_policy in policies[i + 1:]:
+        labels = [label for label, _, _ in jobs]
+        for i, policy in enumerate(labels):
+            for reference_policy in labels[i + 1:]:
                 for index in range(3):
                     actual = np.load(directory / f"{policy}_{index}.npy", mmap_mode="r")
                     reference = np.load(directory / f"{reference_policy}_{index}.npy", mmap_mode="r")
@@ -379,7 +428,7 @@ def validate_case(case, output_path, config=None, policies=("auto", "exact", "po
     return report
 
 
-def run_panel(cases=LARGE_CASES, devices=("mps",), policies=("auto", "exact", "power2"), output_directory=None, config=None, *, validate_first=True):
+def run_panel(cases=LARGE_CASES, devices=("mps",), policies=("auto", "exact", "power2"), output_directory=None, config=None, *, validate_first=True, calibration_candidates=()):
     """Run selected public API cases sequentially; each timing case is a new process."""
     config = config or PolicyConfig()
     directory = Path(output_directory or ROOT / "benchmarks/results/fft_policy")
@@ -388,10 +437,11 @@ def run_panel(cases=LARGE_CASES, devices=("mps",), policies=("auto", "exact", "p
         device_config = {**asdict(config), "device": device}
         for case in cases:
             if validate_first:
-                validate_case(case, directory / f"{device}_{case.name}_validation.json", device_config, policies)
-            for policy in policies:
-                path = directory / f"{device}_{case.name}_{policy}.json"
-                _worker("benchmark", {"case": asdict(case), "fft_size": policy, "output_path": str(path), "config": device_config})
+                validate_case(case, directory / f"{device}_{case.name}_validation.json", device_config, policies, calibration_candidates)
+            for label, policy, candidate in _jobs(policies, calibration_candidates):
+                path = directory / f"{device}_{case.name}_{label}.json"
+                _worker("benchmark", {"case": asdict(case), "fft_size": policy, "output_path": str(path),
+                                      "config": device_config, "calibration_candidate": candidate})
                 paths.append(path)
     return paths
 
