@@ -22,7 +22,7 @@ class Hologram:
     def __init__(
         self, image: ImageInput, *, wavelength: float, pixel_pitch: float,
         background: ImageInput | None = None, padding_factor: float = 1.0,
-        use_next_power_of_two: bool = True, apodization: str | None = "hann",
+        fft_size: str = "auto", apodization: str | None = "hann",
         padding_mode: str = "replicate", padding_value: float = 0.0,
         device: str | torch.device = "auto",
         fusion: str = "auto",
@@ -32,7 +32,7 @@ class Hologram:
         self.core = DimensionlessHologram(
             image, wavelength_per_pixel=self.wavelength / self.pixel_pitch,
             background=background, padding_factor=padding_factor,
-            use_next_power_of_two=use_next_power_of_two, apodization=apodization,
+            fft_size=fft_size, apodization=apodization,
             padding_mode=padding_mode, padding_value=padding_value, device=device,
             fusion=fusion,
         )

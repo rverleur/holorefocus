@@ -67,7 +67,7 @@ Returned results remain valid after later calls. Tensor results retain autograd 
 
 `minimum_amplitude_projection(min_depth, max_depth, *, steps, batch_size=1, output="tensor")` requires an explicit number of steps and returns `(height, width, 2)`: channel 0 is minimum amplitude and channel 1 is its depth in the constructor's length unit. It samples both endpoints when `steps > 1`, and retains the first sampled depth on ties. The default tensor stays on the selected device; use `output="numpy"` for a host array.
 
-For large images, keep projection `batch_size=1` initially. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: a 5000×4000 image with the defaults has a 16384×16384 FFT domain.
+For large images, keep projection `batch_size=1` initially. Projection batches bound temporary depth-stack memory. A regular multi-depth `refocus` call processes all requested depths together, so its memory use grows with the number of depths; use separate calls when needed. Padding also matters: inspect `padded_shape` for the selected FFT domain and its memory requirements.
 
 For inference with gradient-enabled input tensors, wrap construction and calls in `torch.no_grad()` to avoid retaining autograd graphs across batches.
 
@@ -82,7 +82,7 @@ For inference with gradient-enabled input tensors, wrap construction and calls i
 | `pixel_pitch` | Required | Positive pixel spacing in the same unit. |
 | `background` | `None` | Normalization frame, image-shaped or `(1, 1)`. |
 | `padding_factor` | `1.0` | Nonnegative symmetric margin: `int(factor * dimension)` on each side. |
-| `use_next_power_of_two` | `True` | Extend the padded bottom/right edges to power-of-two dimensions. |
+| `fft_size` | `"auto"` | Choose efficient FFT dimensions; `"exact"` keeps geometric padding, `"power2"` rounds both axes. |
 | `apodization` | `"hann"` | Hann taper; `None` disables it. |
 | `padding_mode` | `"replicate"` | `"constant"`, `"replicate"`, `"reflect"`, or `"circular"`. |
 | `padding_value` | `0.0` | Value used for constant padding. |
@@ -90,6 +90,17 @@ For inference with gradient-enabled input tensors, wrap construction and calls i
 | `fusion` | `"auto"` | Automatic pointwise fusion, `"eager"` to disable, or `"compiled"` to request compilation explicitly. |
 
 Hann apodization precedes padding; it does not replace the propagation margin. Reflect and circular padding follow PyTorch's size restrictions. Changing optical or preprocessing settings requires constructing a new `Hologram`.
+
+FFT sizing runs after geometric padding. Automatic sizing considers rounding
+neither, either, or both dimensions to their next powers of two. It uses an
+offline CPU/MPS cost model, without benchmarking during construction. The score
+balances construction + refocusing with `new_frame()` + refocusing, requiring
+at least a 5% predicted saving before rounding. Extra
+cells extend the bottom/right edges using the selected padding mode; requested
+geometric margins and output crop coordinates remain unchanged. Other backends
+retain the exact geometric size unless `fft_size="power2"` is requested.
+Grid changes can change the refocused amplitudes; this is an efficiency
+policy, not an error bound. Use `fft_size="exact"` to disable extra FFT padding.
 
 Inspect `device`, `original_shape`, and `padded_shape` for device/layout metadata.
 `holo.wavelength` and `holo.pixel_pitch` retain dimensional optical settings.
@@ -105,7 +116,9 @@ propagating band. This avoids large intermediate arrays; the FFTs are unchanged.
 CPU, CUDA, smaller grids, evanescent cases and automatic differentiation use
 the eager expression by default. These paths retain the same propagation law.
 
-Compilation is lazy, so the first refocus for a new layout is slower. Up to 32
+Compilation is lazy: constructing a hologram does not compile the propagation
+kernel. The first refocus for a new layout is slower; subsequent same-layout
+holograms and `new_frame()` calls reuse compiled code. Up to 32
 compiled layouts/contexts are cached per process, with no optical tensors or
 refocused results retained in that cache. Unsupported automatic compilation
 warns once and falls back to eager execution; explicit `fusion="compiled"`
@@ -117,9 +130,8 @@ avoid compilation startup cost.
 
 ## Development and measurements
 
-Adaptive padding and the new automatic FFT-size policy remain on
-`codex/dimensionless-adaptive-refocus` for further benchmarking. Main retains
-the fixed `padding_factor` and `use_next_power_of_two` controls.
+Adaptive error-based padding remains on `codex/dimensionless-adaptive-refocus`.
+Main combines fixed geometric `padding_factor` with automatic FFT sizing.
 
 ```bash
 uv run --locked --extra test pytest -q

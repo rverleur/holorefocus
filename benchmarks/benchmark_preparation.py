@@ -24,9 +24,9 @@ import numpy as np
 import torch
 
 if __package__:
-    from .benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _select_device, _summarize, _synchronizer, _write
+    from .benchmark_python import ROOT, BenchmarkConfig, _config, _fft_options, _git_metadata, _select_device, _summarize, _synchronizer, _write
 else:
-    from benchmark_python import ROOT, BenchmarkConfig, _config, _git_metadata, _select_device, _summarize, _synchronizer, _write
+    from benchmark_python import ROOT, BenchmarkConfig, _config, _fft_options, _git_metadata, _select_device, _summarize, _synchronizer, _write
 
 
 def _backend(backend):
@@ -89,24 +89,24 @@ def _inputs(config):
     }
 
 
-def _constructor_options(config, device):
+def _constructor_options(config, device, backend):
     return dict(
         wavelength=config.wavelength, pixel_pitch=config.pixel_pitch,
-        padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
+        padding_factor=config.padding_factor, **_fft_options(config, backend),
         apodization=config.apodization, padding_mode=config.padding_mode,
         padding_value=config.padding_value, device=device,
     )
 
 
-def _padding_options(config):
+def _padding_options(config, backend):
     return dict(mode=config.padding_mode, constant_value=config.padding_value,
-                use_next_power_of_two=config.use_next_power_of_two)
+                **_fft_options(config, backend))
 
 
 def _pad_fft(preprocessing, backend, windowed, config):
     if backend == "current":
-        return preprocessing.prepare_spectrum(windowed, config.padding_factor, **_padding_options(config))
-    padded, crop = preprocessing.pad_hologram(windowed, config.padding_factor, **_padding_options(config))
+        return preprocessing.prepare_spectrum(windowed, config.padding_factor, **_padding_options(config, backend))
+    padded, crop = preprocessing.pad_hologram(windowed, config.padding_factor, **_padding_options(config, backend))
     return torch.fft.fft2(padded), crop
 
 
@@ -138,7 +138,7 @@ def benchmark(backend, stage, output_path, config=None):
         image, device, synchronize, metadata = _inputs(config)
         report.update(metadata)
         cls, preprocessing = _backend(backend)
-        options = _constructor_options(config, device)
+        options = _constructor_options(config, device, backend)
         if stage == "pad_fft":
             # This setup is identical work but excluded from the stage timing.
             windowed = preprocessing.apply_apodization(

@@ -71,7 +71,7 @@ def _export(payload):
     report["actual_device"] = str(spectrum.device)
     del spectrum, windowed, crop
 
-    engine = cls(image=image, **_constructor_options(config, device))
+    engine = cls(image=image, **_constructor_options(config, device, backend))
     synchronize()
     prepared = engine.core if backend == "current" else engine
     report["original_shape"] = list(engine.original_shape)

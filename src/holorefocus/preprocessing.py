@@ -8,6 +8,8 @@ import math
 import torch
 import torch.nn.functional as F
 
+from .fft_sizes import choose_fft_shape
+
 
 @dataclass(frozen=True, slots=True)
 class CropRegion:
@@ -114,7 +116,7 @@ def prepare_spectrum(
     *,
     mode: str = "replicate",
     constant_value: float = 0.0,
-    use_next_power_of_two: bool = True,
+    fft_size: str = "auto",
 ) -> tuple[torch.Tensor, CropRegion]:
     """Build the fully padded spectrum while delaying padding along y.
 
@@ -134,8 +136,11 @@ def prepare_spectrum(
     pad_left = int(padding_factor * width)
     geometric_height = height + 2 * pad_top
     geometric_width = width + 2 * pad_left
-    target_height = next_power_of_two(geometric_height) if use_next_power_of_two else geometric_height
-    target_width = next_power_of_two(geometric_width) if use_next_power_of_two else geometric_width
+    # Efficiency sizing runs last, after the complete requested geometric pad.
+    target_height, target_width = choose_fft_shape(
+        (height, width), (geometric_height, geometric_width),
+        policy=fft_size, device_type=image.device.type,
+    )
     extra_bottom = target_height - geometric_height
     extra_right = target_width - geometric_width
 

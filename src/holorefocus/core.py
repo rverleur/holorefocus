@@ -68,7 +68,7 @@ class DimensionlessHologram:
         wavelength_per_pixel: float,
         background: ImageInput | None = None,
         padding_factor: float = 1.0,
-        use_next_power_of_two: bool = True,
+        fft_size: str = "auto",
         apodization: str | None = "hann",
         padding_mode: str = "replicate",
         padding_value: float = 0.0,
@@ -101,7 +101,9 @@ class DimensionlessHologram:
         )
         if apodization not in (None, "hann"):
             raise ValueError(f"Unsupported apodization window: {apodization}")
-        self._use_next_power_of_two = bool(use_next_power_of_two)
+        if fft_size not in ("auto", "exact", "power2"):
+            raise ValueError("fft_size must be 'auto', 'exact', or 'power2'")
+        self.fft_size = fft_size
         self._prepare_frame(image)
         self._pure_phase = can_use_pure_phase(self.padded_shape, self.wavelength_per_pixel)
         self.unit_kernel = build_rayleigh_sommerfeld_kernel(
@@ -118,7 +120,7 @@ class DimensionlessHologram:
         self.spectrum, self.crop_region = prepare_spectrum(
             prepared, self.padding_factor, mode=self.padding_mode,
             constant_value=self.padding_value,
-            use_next_power_of_two=self._use_next_power_of_two,
+            fft_size=self.fft_size,
         )
 
     def new_frame(self, image: ImageInput) -> "DimensionlessHologram":

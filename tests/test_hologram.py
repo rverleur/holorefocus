@@ -15,7 +15,7 @@ def test_background_normalization_is_applied_before_refocus():
         wavelength=532e-9,
         pixel_pitch=1.07e-6,
         padding_factor=0.0,
-        use_next_power_of_two=False,
+        fft_size="exact",
         apodization=None,
         device="cpu",
     )
@@ -31,7 +31,7 @@ def test_refocus_returns_original_shape_for_single_depth():
         wavelength=532e-9,
         pixel_pitch=1.07e-6,
         padding_factor=0.25,
-        use_next_power_of_two=False,
+        fft_size="exact",
         device="cpu",
     )
 
@@ -47,7 +47,7 @@ def test_refocus_returns_stack_for_multiple_depths():
         wavelength=532e-9,
         pixel_pitch=1.07e-6,
         padding_factor=0.25,
-        use_next_power_of_two=False,
+        fft_size="exact",
         device="cpu",
     )
 
@@ -63,7 +63,7 @@ def test_minimum_amplitude_projection_returns_value_and_depth_channels():
         wavelength=532e-9,
         pixel_pitch=1.07e-6,
         padding_factor=0.0,
-        use_next_power_of_two=False,
+        fft_size="exact",
         apodization=None,
         device="cpu",
     )

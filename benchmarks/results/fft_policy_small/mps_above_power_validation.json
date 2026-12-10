@@ -1,0 +1,669 @@
+{
+  "case": {
+    "name": "above_power",
+    "height": 1025,
+    "width": 2049,
+    "padding_factor": 0.0
+  },
+  "config": {
+    "device": "mps",
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 7,
+    "bootstrap_samples": 10000,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "include_host": true,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "status": "complete",
+  "workers": {
+    "auto": {
+      "case": {
+        "name": "above_power",
+        "height": 1025,
+        "width": 2049,
+        "padding_factor": 0.0
+      },
+      "config": {
+        "device": "mps",
+        "seed": 20261208,
+        "threads": 12,
+        "interop_threads": 1,
+        "warmup_trials": 3,
+        "trials": 7,
+        "bootstrap_samples": 10000,
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "depth_min": 0.005,
+        "depth_max": 0.015,
+        "depth_count": 10,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "include_host": true,
+        "hardware": "Apple M4 Max; 128 GiB RAM"
+      },
+      "git": {
+        "commit": "010a4f1109c48c8604f8ade6b9f04320164df6f3",
+        "working_tree_dirty": true
+      },
+      "source_sha256": {
+        "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+        "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+        "src/holorefocus/fft_sizes.py": "e3f2d8863804c504aed16df82db8bdf05dc84f36f7d0b288de77981b2a97deff",
+        "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+        "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+        "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+        "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+        "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+        "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+      },
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0"
+      },
+      "device": "mps",
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "input_sha256": "aea09ab2d9900a76babfd96893a135d18c627493f0bcdbe4dfdd39294348bb8e",
+      "input_shape": [
+        1025,
+        2049
+      ],
+      "input_dtype": "float32",
+      "input_strides_bytes": [
+        8196,
+        4
+      ],
+      "input_c_contiguous": true,
+      "compiler_cache_environment": {
+        "TORCHINDUCTOR_CACHE_DIR": null,
+        "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+        "TRITON_CACHE_DIR": null
+      },
+      "compiler_cache_note": "Existing disk caches were not cleared; first-in-process is not scratch-compilation latency.",
+      "fft_size": "auto",
+      "calibration_only": null,
+      "status": "complete",
+      "engine": {
+        "fft_size": "auto",
+        "original_shape": [
+          1025,
+          2049
+        ],
+        "geometric_shape": [
+          1025,
+          2049
+        ],
+        "padded_shape": [
+          1025,
+          2049
+        ],
+        "crop_region": {
+          "top": 0,
+          "bottom": 1025,
+          "left": 0,
+          "right": 2049
+        },
+        "spectrum": {
+          "shape": [
+            1025,
+            2049
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            2049,
+            1
+          ],
+          "contiguous": true
+        },
+        "unit_kernel": {
+          "shape": [
+            1025,
+            2049
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            2049,
+            1
+          ],
+          "contiguous": true
+        },
+        "effective_fusion": "eager",
+        "pure_phase": true
+      },
+      "scalar_results": [
+        {
+          "depth": 0.005,
+          "phase_float32": 59052.4921875,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1841893,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.22552063312523e-07
+        },
+        {
+          "depth": 0.01,
+          "phase_float32": 118104.984375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1846813,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.227490526969733e-07
+        },
+        {
+          "depth": 0.015,
+          "phase_float32": 177157.484375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1841300,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.228507041506254e-07
+        }
+      ],
+      "prepared_input_peak": 0.9985335469245911,
+      "reference_scope": "Independent float32 full spatial padding/FFT2/IFFT2 with the same rationalized dimensionless coefficient and rounded phase; not a float64 physics or padding-error bound.",
+      "spectrum": {
+        "all_finite": true,
+        "bitwise_equal": false,
+        "different_values": 2030176,
+        "max_abs_error": 0.015630840163747585,
+        "max_error_over_prepared_input_peak": 0.015653795720623916,
+        "normalized_rmse": 1.7357765700649923e-07
+      },
+      "compilation_diagnostics": {
+        "cached_layouts": 0,
+        "capacity": 32,
+        "ready_layouts": 0,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "same_grid_thresholds_passed": true
+    },
+    "exact": {
+      "case": {
+        "name": "above_power",
+        "height": 1025,
+        "width": 2049,
+        "padding_factor": 0.0
+      },
+      "config": {
+        "device": "mps",
+        "seed": 20261208,
+        "threads": 12,
+        "interop_threads": 1,
+        "warmup_trials": 3,
+        "trials": 7,
+        "bootstrap_samples": 10000,
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "depth_min": 0.005,
+        "depth_max": 0.015,
+        "depth_count": 10,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "include_host": true,
+        "hardware": "Apple M4 Max; 128 GiB RAM"
+      },
+      "git": {
+        "commit": "010a4f1109c48c8604f8ade6b9f04320164df6f3",
+        "working_tree_dirty": true
+      },
+      "source_sha256": {
+        "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+        "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+        "src/holorefocus/fft_sizes.py": "e3f2d8863804c504aed16df82db8bdf05dc84f36f7d0b288de77981b2a97deff",
+        "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+        "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+        "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+        "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+        "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+        "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+      },
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0"
+      },
+      "device": "mps",
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "input_sha256": "aea09ab2d9900a76babfd96893a135d18c627493f0bcdbe4dfdd39294348bb8e",
+      "input_shape": [
+        1025,
+        2049
+      ],
+      "input_dtype": "float32",
+      "input_strides_bytes": [
+        8196,
+        4
+      ],
+      "input_c_contiguous": true,
+      "compiler_cache_environment": {
+        "TORCHINDUCTOR_CACHE_DIR": null,
+        "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+        "TRITON_CACHE_DIR": null
+      },
+      "compiler_cache_note": "Existing disk caches were not cleared; first-in-process is not scratch-compilation latency.",
+      "fft_size": "exact",
+      "calibration_only": null,
+      "status": "complete",
+      "engine": {
+        "fft_size": "exact",
+        "original_shape": [
+          1025,
+          2049
+        ],
+        "geometric_shape": [
+          1025,
+          2049
+        ],
+        "padded_shape": [
+          1025,
+          2049
+        ],
+        "crop_region": {
+          "top": 0,
+          "bottom": 1025,
+          "left": 0,
+          "right": 2049
+        },
+        "spectrum": {
+          "shape": [
+            1025,
+            2049
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            2049,
+            1
+          ],
+          "contiguous": true
+        },
+        "unit_kernel": {
+          "shape": [
+            1025,
+            2049
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            2049,
+            1
+          ],
+          "contiguous": true
+        },
+        "effective_fusion": "eager",
+        "pure_phase": true
+      },
+      "scalar_results": [
+        {
+          "depth": 0.005,
+          "phase_float32": 59052.4921875,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1841893,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.22552063312523e-07
+        },
+        {
+          "depth": 0.01,
+          "phase_float32": 118104.984375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1846813,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.227490526969733e-07
+        },
+        {
+          "depth": 0.015,
+          "phase_float32": 177157.484375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1841300,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_error_over_prepared_input_peak": 2.9846090278573257e-07,
+          "normalized_rmse": 2.228507041506254e-07
+        }
+      ],
+      "prepared_input_peak": 0.9985335469245911,
+      "reference_scope": "Independent float32 full spatial padding/FFT2/IFFT2 with the same rationalized dimensionless coefficient and rounded phase; not a float64 physics or padding-error bound.",
+      "spectrum": {
+        "all_finite": true,
+        "bitwise_equal": false,
+        "different_values": 2030176,
+        "max_abs_error": 0.015630840163747585,
+        "max_error_over_prepared_input_peak": 0.015653795720623916,
+        "normalized_rmse": 1.7357765700649923e-07
+      },
+      "compilation_diagnostics": {
+        "cached_layouts": 0,
+        "capacity": 32,
+        "ready_layouts": 0,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "same_grid_thresholds_passed": true
+    },
+    "power2": {
+      "case": {
+        "name": "above_power",
+        "height": 1025,
+        "width": 2049,
+        "padding_factor": 0.0
+      },
+      "config": {
+        "device": "mps",
+        "seed": 20261208,
+        "threads": 12,
+        "interop_threads": 1,
+        "warmup_trials": 3,
+        "trials": 7,
+        "bootstrap_samples": 10000,
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "depth_min": 0.005,
+        "depth_max": 0.015,
+        "depth_count": 10,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "include_host": true,
+        "hardware": "Apple M4 Max; 128 GiB RAM"
+      },
+      "git": {
+        "commit": "010a4f1109c48c8604f8ade6b9f04320164df6f3",
+        "working_tree_dirty": true
+      },
+      "source_sha256": {
+        "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+        "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+        "src/holorefocus/fft_sizes.py": "e3f2d8863804c504aed16df82db8bdf05dc84f36f7d0b288de77981b2a97deff",
+        "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+        "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+        "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+        "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+        "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+        "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+      },
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0"
+      },
+      "device": "mps",
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "input_sha256": "aea09ab2d9900a76babfd96893a135d18c627493f0bcdbe4dfdd39294348bb8e",
+      "input_shape": [
+        1025,
+        2049
+      ],
+      "input_dtype": "float32",
+      "input_strides_bytes": [
+        8196,
+        4
+      ],
+      "input_c_contiguous": true,
+      "compiler_cache_environment": {
+        "TORCHINDUCTOR_CACHE_DIR": null,
+        "TORCHINDUCTOR_FX_GRAPH_CACHE": null,
+        "TRITON_CACHE_DIR": null
+      },
+      "compiler_cache_note": "Existing disk caches were not cleared; first-in-process is not scratch-compilation latency.",
+      "fft_size": "power2",
+      "calibration_only": null,
+      "status": "complete",
+      "engine": {
+        "fft_size": "power2",
+        "original_shape": [
+          1025,
+          2049
+        ],
+        "geometric_shape": [
+          1025,
+          2049
+        ],
+        "padded_shape": [
+          2048,
+          4096
+        ],
+        "crop_region": {
+          "top": 0,
+          "bottom": 1025,
+          "left": 0,
+          "right": 2049
+        },
+        "spectrum": {
+          "shape": [
+            2048,
+            4096
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            4096,
+            1
+          ],
+          "contiguous": true
+        },
+        "unit_kernel": {
+          "shape": [
+            2048,
+            4096
+          ],
+          "dtype": "torch.complex64",
+          "device": "mps:0",
+          "strides_elements": [
+            4096,
+            1
+          ],
+          "contiguous": true
+        },
+        "effective_fusion": "compiled",
+        "pure_phase": true
+      },
+      "scalar_results": [
+        {
+          "depth": 0.005,
+          "phase_float32": 59052.4921875,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1404811,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_error_over_prepared_input_peak": 1.7907654167143956e-07,
+          "normalized_rmse": 8.044326028947906e-08
+        },
+        {
+          "depth": 0.01,
+          "phase_float32": 118104.984375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1398201,
+          "max_abs_error": 1.4901161193847656e-07,
+          "max_error_over_prepared_input_peak": 1.4923045139286628e-07,
+          "normalized_rmse": 7.717836096700553e-08
+        },
+        {
+          "depth": 0.015,
+          "phase_float32": 177157.484375,
+          "all_finite": true,
+          "bitwise_equal": false,
+          "different_values": 1386246,
+          "max_abs_error": 1.7881393432617188e-07,
+          "max_error_over_prepared_input_peak": 1.7907654167143956e-07,
+          "normalized_rmse": 7.496770869748504e-08
+        }
+      ],
+      "prepared_input_peak": 0.9985335469245911,
+      "reference_scope": "Independent float32 full spatial padding/FFT2/IFFT2 with the same rationalized dimensionless coefficient and rounded phase; not a float64 physics or padding-error bound.",
+      "spectrum": {
+        "all_finite": true,
+        "bitwise_equal": true,
+        "different_values": 0,
+        "max_abs_error": 0.0,
+        "max_error_over_prepared_input_peak": 0.0,
+        "normalized_rmse": 0.0
+      },
+      "compilation_diagnostics": {
+        "cached_layouts": 1,
+        "capacity": 32,
+        "ready_layouts": 1,
+        "failures": [],
+        "capacity_failure": null,
+        "auto_disabled_devices": {},
+        "auto_warning_emitted": false
+      },
+      "same_grid_thresholds_passed": true
+    }
+  },
+  "cross_grid": [
+    {
+      "actual_policy": "auto",
+      "reference_policy": "exact",
+      "depth": 0.005,
+      "same_fft_shape": true,
+      "all_finite": true,
+      "bitwise_equal": true,
+      "different_values": 0,
+      "max_abs_error": 0.0,
+      "max_error_over_prepared_input_peak": 0.0,
+      "normalized_rmse": 0.0
+    },
+    {
+      "actual_policy": "auto",
+      "reference_policy": "exact",
+      "depth": 0.01,
+      "same_fft_shape": true,
+      "all_finite": true,
+      "bitwise_equal": true,
+      "different_values": 0,
+      "max_abs_error": 0.0,
+      "max_error_over_prepared_input_peak": 0.0,
+      "normalized_rmse": 0.0
+    },
+    {
+      "actual_policy": "auto",
+      "reference_policy": "exact",
+      "depth": 0.015,
+      "same_fft_shape": true,
+      "all_finite": true,
+      "bitwise_equal": true,
+      "different_values": 0,
+      "max_abs_error": 0.0,
+      "max_error_over_prepared_input_peak": 0.0,
+      "normalized_rmse": 0.0
+    },
+    {
+      "actual_policy": "auto",
+      "reference_policy": "power2",
+      "depth": 0.005,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.3793978597968817,
+      "max_error_over_prepared_input_peak": 0.3799550460426681,
+      "normalized_rmse": 0.31157828264310133
+    },
+    {
+      "actual_policy": "auto",
+      "reference_policy": "power2",
+      "depth": 0.01,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.4063759297132492,
+      "max_error_over_prepared_input_peak": 0.40697273613376017,
+      "normalized_rmse": 0.3659516432283556
+    },
+    {
+      "actual_policy": "auto",
+      "reference_policy": "power2",
+      "depth": 0.015,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.3991534039378166,
+      "max_error_over_prepared_input_peak": 0.39973960330845104,
+      "normalized_rmse": 0.4053245654617223
+    },
+    {
+      "actual_policy": "exact",
+      "reference_policy": "power2",
+      "depth": 0.005,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.3793978597968817,
+      "max_error_over_prepared_input_peak": 0.3799550460426681,
+      "normalized_rmse": 0.31157828264310133
+    },
+    {
+      "actual_policy": "exact",
+      "reference_policy": "power2",
+      "depth": 0.01,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.4063759297132492,
+      "max_error_over_prepared_input_peak": 0.40697273613376017,
+      "normalized_rmse": 0.3659516432283556
+    },
+    {
+      "actual_policy": "exact",
+      "reference_policy": "power2",
+      "depth": 0.015,
+      "same_fft_shape": false,
+      "all_finite": true,
+      "bitwise_equal": false,
+      "different_values": 2100225,
+      "max_abs_error": 0.3991534039378166,
+      "max_error_over_prepared_input_peak": 0.39973960330845104,
+      "normalized_rmse": 0.4053245654617223
+    }
+  ],
+  "cross_grid_note": "Descriptive differences between sampled propagation domains; no cross-grid pass/fail threshold or physical-padding guarantee."
+}

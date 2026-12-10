@@ -1,0 +1,292 @@
+{
+  "status": "complete",
+  "declaration": "benchmarks/results/fft_policy_heldout_plan.json",
+  "frozen_commit": "78bfefa879a9bd7c3bac8b3021df0697b223c534",
+  "source_sha256": {
+    "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+    "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+    "src/holorefocus/fft_sizes.py": "7fe9192ec6d713ddb8a5aba15e69072705e8b8449343cab5e0717a965e5f5ded",
+    "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+    "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+    "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+    "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+    "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+    "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+  },
+  "timing_reports": 12,
+  "validation_reports": 4,
+  "warmups_per_scope": 3,
+  "trials_per_scope": 7,
+  "source_hashes_unchanged": true,
+  "all_chosen_rounding_workflows_improved_vs_exact": true,
+  "comparisons": [
+    {
+      "device": "cpu",
+      "case": "heldout_1533x2047",
+      "auto_shape": [
+        2048,
+        2048
+      ],
+      "exact_shape": [
+        1533,
+        2047
+      ],
+      "selected_rounding": true,
+      "workflows": {
+        "constructor_refocus": {
+          "means_seconds": {
+            "auto": 0.05844814871428571,
+            "exact": 0.07042157714285714,
+            "power2": 0.05867926185714286
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.05751798273928571,
+              0.059483160571428564
+            ],
+            "exact": [
+              0.0699819342857143,
+              0.07085413085714286
+            ],
+            "power2": [
+              0.05754054157142857,
+              0.060078768
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 17.002499680292793
+        },
+        "new_frame_refocus": {
+          "means_seconds": {
+            "auto": 0.054459410857142856,
+            "exact": 0.06855893457142857,
+            "power2": 0.055027095285714284
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.054015672714285715,
+              0.05493893485714286
+            ],
+            "exact": [
+              0.06817729747500001,
+              0.06891577400000001
+            ],
+            "power2": [
+              0.05449357638214286,
+              0.05568047614285714
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 20.565552546030364
+        }
+      }
+    },
+    {
+      "device": "cpu",
+      "case": "heldout_768x960",
+      "auto_shape": [
+        768,
+        960
+      ],
+      "exact_shape": [
+        768,
+        960
+      ],
+      "selected_rounding": false,
+      "workflows": {
+        "constructor_refocus": {
+          "means_seconds": {
+            "auto": 0.006049690571428571,
+            "exact": 0.006004357,
+            "power2": 0.009223404714285713
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.005952089428571428,
+              0.006176184714285713
+            ],
+            "exact": [
+              0.005920779571428571,
+              0.006100184142857143
+            ],
+            "power2": [
+              0.009060196571428572,
+              0.00937891175357143
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": -0.7550112597996872
+        },
+        "new_frame_refocus": {
+          "means_seconds": {
+            "auto": 0.005252565428571429,
+            "exact": 0.005121321714285715,
+            "power2": 0.008581446428571428
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.005179976285714286,
+              0.005329534475
+            ],
+            "exact": [
+              0.005004714714285713,
+              0.005240440714285715
+            ],
+            "power2": [
+              0.008459000142857142,
+              0.008706339285714288
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": -2.562692242504805
+        }
+      }
+    },
+    {
+      "device": "mps",
+      "case": "heldout_1533x2047",
+      "auto_shape": [
+        2048,
+        2048
+      ],
+      "exact_shape": [
+        1533,
+        2047
+      ],
+      "selected_rounding": true,
+      "workflows": {
+        "constructor_refocus": {
+          "means_seconds": {
+            "auto": 0.0037392321428571427,
+            "exact": 0.006967755714285714,
+            "power2": 0.0036005
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.0033507797142857143,
+              0.004473404857142857
+            ],
+            "exact": [
+              0.006845832857142858,
+              0.0071131763928571415
+            ],
+            "power2": [
+              0.0034613274285714285,
+              0.003787333571428571
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 46.335200368882866
+        },
+        "new_frame_refocus": {
+          "means_seconds": {
+            "auto": 0.0021874524285714287,
+            "exact": 0.006553315285714286,
+            "power2": 0.0023040832857142857
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.0021500181428571424,
+              0.0022206809785714284
+            ],
+            "exact": [
+              0.006225059428571428,
+              0.006928356857142858
+            ],
+            "power2": [
+              0.0022257006642857143,
+              0.002398160857142857
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 66.62067467835855
+        }
+      }
+    },
+    {
+      "device": "mps",
+      "case": "heldout_768x960",
+      "auto_shape": [
+        768,
+        960
+      ],
+      "exact_shape": [
+        768,
+        960
+      ],
+      "selected_rounding": false,
+      "workflows": {
+        "constructor_refocus": {
+          "means_seconds": {
+            "auto": 0.0013445595714285715,
+            "exact": 0.002064994,
+            "power2": 0.0022519641428571427
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.0010915954285714287,
+              0.0017051513464285718
+            ],
+            "exact": [
+              0.0015379461428571429,
+              0.0025451967142857143
+            ],
+            "power2": [
+              0.0016314522857142856,
+              0.002973813296428571
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 34.887967159780054
+        },
+        "new_frame_refocus": {
+          "means_seconds": {
+            "auto": 0.000808012,
+            "exact": 0.0008103868571428572,
+            "power2": 0.0011239284285714285
+          },
+          "mean_95pct_ci_seconds": {
+            "auto": [
+              0.0007821191428571428,
+              0.0008404881428571429
+            ],
+            "exact": [
+              0.0007879168571428572,
+              0.0008361553071428571
+            ],
+            "power2": [
+              0.0010775295714285714,
+              0.001168862857142857
+            ]
+          },
+          "auto_latency_reduction_vs_exact_percent": 0.293052277677619
+        }
+      }
+    }
+  ],
+  "validation": [
+    {
+      "device": "cpu",
+      "case": "heldout_1533x2047",
+      "max_same_grid_peak_normalized_error": 5.073943776524415e-07,
+      "max_same_grid_normalized_rmse": 2.9863742994889276e-07,
+      "max_cross_grid_peak_normalized_difference": 0.5337558286929133
+    },
+    {
+      "device": "cpu",
+      "case": "heldout_768x960",
+      "max_same_grid_peak_normalized_error": 2.993940085630279e-07,
+      "max_same_grid_normalized_rmse": 2.0163081320958393e-07,
+      "max_cross_grid_peak_normalized_difference": 0.5221791979725516
+    },
+    {
+      "device": "mps",
+      "case": "heldout_1533x2047",
+      "max_same_grid_peak_normalized_error": 3.581607585462828e-07,
+      "max_same_grid_normalized_rmse": 2.415646986725395e-07,
+      "max_cross_grid_peak_normalized_difference": 0.533747466161867
+    },
+    {
+      "device": "mps",
+      "case": "heldout_768x960",
+      "max_same_grid_peak_normalized_error": 2.3951522119230675e-07,
+      "max_same_grid_normalized_rmse": 1.4792395181694719e-07,
+      "max_cross_grid_peak_normalized_difference": 0.5221860554238222
+    }
+  ],
+  "interpretation": "Only actual selected shape changes support sizing-speedup claims. Smooth-case auto/exact use identical grids; especially their small MPS constructor timing variation is not an algorithmic speedup. No rule was retuned from held-out results. Cross-grid differences are descriptive and can be large for these unpadded stress cases."
+}

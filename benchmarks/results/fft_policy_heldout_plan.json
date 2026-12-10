@@ -1,0 +1,92 @@
+{
+  "purpose": "Independent held-out public workflow check; cases declared before measurement; policy is not retuned from these results.",
+  "git": {
+    "commit": "78bfefa879a9bd7c3bac8b3021df0697b223c534",
+    "working_tree_dirty": false
+  },
+  "source_sha256": {
+    "src/holorefocus/__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "src/holorefocus/analysis.py": "b775cd737eed22a813c70142441eb35cd3a9be632dd3c258d01c5e2645139cd5",
+    "src/holorefocus/core.py": "85ecfc687070c1d7a961e542adbe0a8d877fd57dd608084300f712400904c372",
+    "src/holorefocus/fft_sizes.py": "7fe9192ec6d713ddb8a5aba15e69072705e8b8449343cab5e0717a965e5f5ded",
+    "src/holorefocus/hologram.py": "fe7e0505e4ed98eb74b37c15ebfd20808c5ebe867eeddab5e33ceae50daf071a",
+    "src/holorefocus/preprocessing.py": "7c977be2c9e3968ffe3cb1e6701af33875eb77e9dbf7941c3b0b0a133995ee30",
+    "src/holorefocus/propagation.py": "6e435910370947f7e84666dceb5cfe12b84a299cb48e5a1864edce21934146b7",
+    "src/holorefocus/propagation_product.py": "53d770ee853caac9045c4dde5838f187f125765a36b0335d98665684613c882d",
+    "benchmarks/benchmark_fft_policy.py": "2a7e154c3ba866017e2a80752b9a763603225f12607291a1c05bc484d1731db7",
+    "benchmarks/benchmark_python.py": "f6b431a5b1c37d28e0509ec0cbe519a35ecc9cdf44759aec666e0ed95319f9e2"
+  },
+  "cases": [
+    {
+      "name": "heldout_1533x2047",
+      "height": 1533,
+      "width": 2047,
+      "padding_factor": 0.0
+    },
+    {
+      "name": "heldout_768x960",
+      "height": 768,
+      "width": 960,
+      "padding_factor": 0.0
+    }
+  ],
+  "devices": [
+    "cpu",
+    "mps"
+  ],
+  "policies": [
+    "auto",
+    "exact",
+    "power2"
+  ],
+  "config": {
+    "device": "mps",
+    "seed": 20261208,
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 7,
+    "bootstrap_samples": 10000,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "include_host": true,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "primary_metrics": [
+    "constructor_refocus",
+    "new_frame_refocus"
+  ],
+  "expected_auto_shapes": {
+    "cpu": {
+      "heldout_1533x2047": [
+        2048,
+        2048
+      ],
+      "heldout_768x960": [
+        768,
+        960
+      ]
+    },
+    "mps": {
+      "heldout_1533x2047": [
+        2048,
+        2048
+      ],
+      "heldout_768x960": [
+        768,
+        960
+      ]
+    }
+  },
+  "same_grid_thresholds": {
+    "normalized_rmse": 1e-05,
+    "max_error_over_prepared_input_peak": 0.0001
+  },
+  "cross_grid_note": "Descriptive comparisons only; no physical-padding or cross-grid accuracy guarantee."
+}

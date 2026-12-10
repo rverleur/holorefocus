@@ -31,7 +31,7 @@ def image(shape=(9, 11)):
 
 def dimensional(values, fusion, **options):
     arguments = dict(wavelength=0.5, pixel_pitch=1.0, padding_factor=0.25,
-                     use_next_power_of_two=False, apodization=None, device="cpu", fusion=fusion)
+                     fft_size="exact", apodization=None, device="cpu", fusion=fusion)
     arguments.update(options)
     return Hologram(values, **arguments)
 
@@ -87,7 +87,7 @@ def test_new_frame_preserves_fusion_and_reuses_optics_and_compilation(compiler_g
 @pytest.mark.parametrize("ratio", [3.0, math.sqrt(2) * (1 - 4 * torch.finfo(torch.float32).eps)])
 def test_unsafe_band_keeps_generic_complex_product(ratio, compiler_graph, monkeypatch):
     options = dict(wavelength_per_pixel=ratio, padding_factor=0.0,
-                   use_next_power_of_two=False, apodization=None, device="cpu")
+                   fft_size="exact", apodization=None, device="cpu")
     eager = DimensionlessHologram(image((8, 6)), fusion="eager", **options)
     fused = DimensionlessHologram(image((8, 6)), fusion="compiled", **options)
     assert fused._pure_phase is False
@@ -108,7 +108,7 @@ def test_unsafe_band_keeps_generic_complex_product(ratio, compiler_graph, monkey
 @pytest.mark.parametrize("next_power,expected_guard", [(False, True), (True, False)])
 def test_guard_uses_padded_frequency_grid(next_power, expected_guard, compiler_graph):
     core = DimensionlessHologram(image((3, 5)), wavelength_per_pixel=1.5,
-                                padding_factor=0.0, use_next_power_of_two=next_power,
+                                padding_factor=0.0, fft_size="power2" if next_power else "exact",
                                 apodization=None, device="cpu", fusion="auto")
     assert core.padded_shape == ((4, 8) if next_power else (3, 5))
     assert core._pure_phase is expected_guard

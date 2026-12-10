@@ -79,7 +79,7 @@ def _environment(config):
 def _construct(image, fusion, config, device):
     return Hologram(
         torch.from_numpy(image), wavelength=config.wavelength, pixel_pitch=config.pixel_pitch,
-        padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
+        padding_factor=config.padding_factor, fft_size="power2" if config.use_next_power_of_two else "exact",
         apodization=config.apodization, padding_mode=config.padding_mode,
         padding_value=config.padding_value, device=device, fusion=fusion,
     )
