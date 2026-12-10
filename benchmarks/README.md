@@ -114,6 +114,35 @@ checks, set all four error limits to zero. Steady refocusing can be compared wit
 `benchmark_python.run_benchmarks(backends=("reference_bdf2", "current"),
 output_directory="benchmarks/results/separable_padding")`.
 
+### Results at `2a81e4e`
+
+The same M4 Max/MPS workload, three warmups, and 30 synchronized measurements
+per fresh process produced the following means. All samples are retained.
+
+| Operation | Before, ms (95% interval) | Staged padding, ms (95% interval) |
+| --- | ---: | ---: |
+| Padding and forward FFT | [64.440 (64.328–64.558)](results/separable_padding/reference_bdf2_pad_fft.json) | [49.443 (49.295–49.583)](results/separable_padding/current_pad_fft.json) |
+| Complete warm constructor | [131.323 (131.131–131.514)](results/separable_padding/reference_bdf2_constructor.json) | [117.363 (116.599–118.201)](results/separable_padding/current_constructor.json) |
+| Refocus, device tensor | [59.228 (59.078–59.382)](results/separable_padding/reference_bdf2_resident.json) | [59.041 (58.890–59.197)](results/separable_padding/current_resident.json) |
+| Refocus, host NumPy array | [60.423 (59.463–61.932)](results/separable_padding/reference_bdf2_host.json) | [59.263 (59.132–59.397)](results/separable_padding/current_host.json) |
+| Ten-depth projection, host NumPy array | [620.404 (619.709–621.115)](results/separable_padding/reference_bdf2_projection.json) | [628.865 (626.969–630.777)](results/separable_padding/current_projection.json) |
+
+Forward preparation takes **23.3% less time** (1.30× faster); the complete warm
+constructor takes **10.6% less time**. Repeated refocusing has no additional
+algorithmic improvement: the inverse path is unchanged. The projection was
+1.4% slower in this run. Small steady-state differences are not evidence of a
+refocusing speedup; the intervals describe within-run variation only.
+
+The [full-spectrum and output validation](results/separable_padding/validation.json)
+used zero error tolerances. The complete 16384×16384 complex spectrum, refocused
+amplitudes at 5/10/15 mm, and both ten-depth projection channels were **bitwise
+equal** to the previous main package. [Comparison to the original implementation](results/separable_padding/validation_original.json)
+also found zero refocus/projection mismatches. This equality is measured on the
+specified MPS software/hardware combination, not guaranteed across FFT backends.
+The suite passed **274 CPU/GPU tests** with two intentional CPU skips for MPS-only
+exact-arithmetic checks. Padding modes, nonzero constants, gradients, and
+non-power-of-two shapes are covered independently of the large benchmark.
+
 ## Protocol
 
 - One seeded float32 noise image, shape `(5000, 4000)`, seed `20261208`.

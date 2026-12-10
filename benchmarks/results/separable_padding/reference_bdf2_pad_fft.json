@@ -1,0 +1,249 @@
+{
+  "backend": "reference_bdf2",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "device": "gpu",
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "projection_batch_size": 1,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "git": {
+    "commit": "2a81e4e63bcf363d038e157fd496ba34995900e0",
+    "working_tree_dirty": true
+  },
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "versions": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "holorefocus": "0.1.0"
+  },
+  "package_directory": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/benchmarks/padding_reference",
+  "package_sha256": {
+    "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+    "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+    "hologram.py": "2710d17e0ed81e9597add35ca477646a0ef2cdededb3aa747a46318ffae47fec",
+    "preprocessing.py": "79bbb0a55f8140270d3f4b3a3b1cb51fcde9ba21f929914b180ee9366d62a497",
+    "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+  },
+  "reference_manifest": {
+    "commit": "bdf2b0a4ccec9f4dd9ab3b23edc13b57ae824300",
+    "source_directory": "src/holorefocus",
+    "construction_scope": "preprocessing and cached spectrum/kernel preparation only; no initial refocus",
+    "sha256": {
+      "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+      "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+      "hologram.py": "2710d17e0ed81e9597add35ca477646a0ef2cdededb3aa747a46318ffae47fec",
+      "preprocessing.py": "79bbb0a55f8140270d3f4b3a3b1cb51fcde9ba21f929914b180ee9366d62a497",
+      "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+    }
+  },
+  "harness_sha256": {
+    "__init__.py": "1c0e4a1699221325560ef890f7ea5d5a86f3b1dc892b56c8c25063cea585b3e1",
+    "benchmark_preparation.py": "372021d002a764563136e15a3615b3807aaa8f881ccf8d1eaeebe52c31ea53ac",
+    "benchmark_python.py": "c337c486046a9971d08c3eb75b9d55a5950a3307f4048bd463eb730936561b4c",
+    "validate_preparation.py": "cb0bdc156de24bcd77bfcca73399f75e47276def833c8c7bc572af5895baa577",
+    "validate_python.py": "2de0e3a6074586311a0a4bb8517c6ebff386c0ad669e22e090035e9b6452305c"
+  },
+  "input_dtype": "float32",
+  "complex_dtype": "complex64",
+  "stage": "pad_fft",
+  "status": "complete",
+  "started_utc": "2026-12-10T02:11:41.709938+00:00",
+  "warmups": [
+    {
+      "trial": 1,
+      "seconds": 0.218706875
+    },
+    {
+      "trial": 2,
+      "seconds": 0.063887166
+    },
+    {
+      "trial": 3,
+      "seconds": 0.063776625
+    }
+  ],
+  "measurements": [
+    {
+      "trial": 1,
+      "seconds": 0.064272
+    },
+    {
+      "trial": 2,
+      "seconds": 0.064854208
+    },
+    {
+      "trial": 3,
+      "seconds": 0.064626667
+    },
+    {
+      "trial": 4,
+      "seconds": 0.064642542
+    },
+    {
+      "trial": 5,
+      "seconds": 0.063954834
+    },
+    {
+      "trial": 6,
+      "seconds": 0.06393975
+    },
+    {
+      "trial": 7,
+      "seconds": 0.064244584
+    },
+    {
+      "trial": 8,
+      "seconds": 0.064692042
+    },
+    {
+      "trial": 9,
+      "seconds": 0.064222208
+    },
+    {
+      "trial": 10,
+      "seconds": 0.06391975
+    },
+    {
+      "trial": 11,
+      "seconds": 0.06440025
+    },
+    {
+      "trial": 12,
+      "seconds": 0.065190667
+    },
+    {
+      "trial": 13,
+      "seconds": 0.06472425
+    },
+    {
+      "trial": 14,
+      "seconds": 0.064679209
+    },
+    {
+      "trial": 15,
+      "seconds": 0.064273208
+    },
+    {
+      "trial": 16,
+      "seconds": 0.064557208
+    },
+    {
+      "trial": 17,
+      "seconds": 0.064858709
+    },
+    {
+      "trial": 18,
+      "seconds": 0.06442675
+    },
+    {
+      "trial": 19,
+      "seconds": 0.064110125
+    },
+    {
+      "trial": 20,
+      "seconds": 0.064191375
+    },
+    {
+      "trial": 21,
+      "seconds": 0.064735666
+    },
+    {
+      "trial": 22,
+      "seconds": 0.064381208
+    },
+    {
+      "trial": 23,
+      "seconds": 0.064088583
+    },
+    {
+      "trial": 24,
+      "seconds": 0.06473925
+    },
+    {
+      "trial": 25,
+      "seconds": 0.064106541
+    },
+    {
+      "trial": 26,
+      "seconds": 0.064939583
+    },
+    {
+      "trial": 27,
+      "seconds": 0.064186917
+    },
+    {
+      "trial": 28,
+      "seconds": 0.064148917
+    },
+    {
+      "trial": 29,
+      "seconds": 0.06460975
+    },
+    {
+      "trial": 30,
+      "seconds": 0.064475708
+    }
+  ],
+  "timing_scope": "all padding and forward FFT from an already normalized/apodized device tensor; synchronized complex64 spectrum",
+  "construction_scope": "preparation only; neither backend renders an initial refocus",
+  "allocator_policy": "normal allocator caches retained; previous result/engine released outside timing before the next call; no empty_cache calls",
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "device": "mps",
+  "gpu_name": "Apple GPU via MPS",
+  "actual_threads": {
+    "intraop": 12,
+    "interop": 1
+  },
+  "stage_input_sha256": "8ec6301dae9271137a028995eda7d0fe53ce9b345b5e08965c893b0daf8ae5ef",
+  "original_shape": [
+    5000,
+    4000
+  ],
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "actual_device": "mps:0",
+  "actual_complex_dtype": "torch.complex64",
+  "crop_region": {
+    "top": 5000,
+    "bottom": 10000,
+    "left": 4000,
+    "right": 8000
+  },
+  "summary": {
+    "trials": 30,
+    "mean_seconds": 0.06443974863333334,
+    "median_seconds": 0.06441350000000001,
+    "sample_stddev_seconds": 0.00032776411744502373,
+    "min_seconds": 0.06391975,
+    "max_seconds": 0.065190667,
+    "mean_95pct_ci_seconds": [
+      0.06432831044333334,
+      0.064557633475
+    ],
+    "ci_method": "seeded percentile bootstrap of individual trial means",
+    "bootstrap_samples": 10000
+  },
+  "completed_utc": "2026-12-10T02:11:44.188199+00:00"
+}

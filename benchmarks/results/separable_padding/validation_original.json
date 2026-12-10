@@ -1,0 +1,399 @@
+{
+  "status": "complete",
+  "started_utc": "2026-12-10T02:13:28.968028+00:00",
+  "config": {
+    "height": 5000,
+    "width": 4000,
+    "seed": 20261208,
+    "device": "gpu",
+    "threads": 12,
+    "interop_threads": 1,
+    "warmup_trials": 3,
+    "trials": 30,
+    "depth_min": 0.005,
+    "depth_max": 0.015,
+    "depth_count": 10,
+    "projection_batch_size": 1,
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "bootstrap_samples": 10000,
+    "hardware": "Apple M4 Max; 128 GiB RAM"
+  },
+  "depths_m": [
+    0.005,
+    0.01,
+    0.015
+  ],
+  "projection_steps": 10,
+  "git": {
+    "commit": "2a81e4e63bcf363d038e157fd496ba34995900e0",
+    "working_tree_dirty": true
+  },
+  "backend_process_isolation": true,
+  "normalized_rmse_limit": 0.0,
+  "max_absolute_error_limit": 0.0,
+  "require_exact_projection_depths": true,
+  "backends": {
+    "reference": {
+      "backend": "reference",
+      "config": {
+        "height": 5000,
+        "width": 4000,
+        "seed": 20261208,
+        "device": "gpu",
+        "threads": 12,
+        "interop_threads": 1,
+        "warmup_trials": 3,
+        "trials": 30,
+        "depth_min": 0.005,
+        "depth_max": 0.015,
+        "depth_count": 10,
+        "projection_batch_size": 1,
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "padding_factor": 1.0,
+        "use_next_power_of_two": true,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "bootstrap_samples": 10000,
+        "hardware": "Apple M4 Max; 128 GiB RAM"
+      },
+      "git": {
+        "commit": "2a81e4e63bcf363d038e157fd496ba34995900e0",
+        "working_tree_dirty": true
+      },
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "machine": "arm64",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0",
+        "holorefocus": "0.1.0"
+      },
+      "package_directory": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/benchmarks/python_reference",
+      "package_sha256": {
+        "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+        "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+        "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+        "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+        "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+      },
+      "reference_manifest": {
+        "commit": "acc0272252b207e1ed1d93f392e9afe05da6446c",
+        "source_directory": "src/holorefocus",
+        "snapshot_directory": "benchmarks/python_reference",
+        "sha256": {
+          "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+          "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+          "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+          "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+          "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+        }
+      },
+      "harness_sha256": {
+        "__init__.py": "1c0e4a1699221325560ef890f7ea5d5a86f3b1dc892b56c8c25063cea585b3e1",
+        "benchmark_preparation.py": "372021d002a764563136e15a3615b3807aaa8f881ccf8d1eaeebe52c31ea53ac",
+        "benchmark_python.py": "c337c486046a9971d08c3eb75b9d55a5950a3307f4048bd463eb730936561b4c",
+        "validate_preparation.py": "cb0bdc156de24bcd77bfcca73399f75e47276def833c8c7bc572af5895baa577",
+        "validate_python.py": "2de0e3a6074586311a0a4bb8517c6ebff386c0ad669e22e090035e9b6452305c"
+      },
+      "input_dtype": "float32",
+      "complex_dtype": "complex64",
+      "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+      "device": "mps",
+      "gpu_name": "Apple GPU via MPS",
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "constructor_seconds": 0.53112175,
+      "construction_scope": "preprocessing, cached spectrum/kernel preparation, and initial zero-depth refocus",
+      "original_shape": [
+        5000,
+        4000
+      ],
+      "padded_shape": [
+        16384,
+        16384
+      ],
+      "actual_device": "mps:0",
+      "algorithm": "cached spectrum; full torch.fft.ifft2; magnitude then crop",
+      "actual_dtype": "torch.float32",
+      "actual_complex_dtype": "torch.complex64",
+      "outputs": [
+        {
+          "operation": "refocus",
+          "depth_m": 0.005,
+          "filename": "reference_0.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "fdfaaca99c25dc60d9b1ae141cba71f9016e44e052be3b4f5ca4e8dab6427799"
+        },
+        {
+          "operation": "refocus",
+          "depth_m": 0.01,
+          "filename": "reference_1.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "68494d1220a6c8f79adeaf7fe3c12ff8a48f2423ddc222dddf17c503ce138f70"
+        },
+        {
+          "operation": "refocus",
+          "depth_m": 0.015,
+          "filename": "reference_2.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "167ea3c74cdabee6ccb498ec9105d0012f5df1a92e4579a3914da90ea8f1be59"
+        },
+        {
+          "operation": "projection",
+          "steps": 10,
+          "filename": "reference_projection.npy",
+          "shape": [
+            5000,
+            4000,
+            2
+          ],
+          "dtype": "float32",
+          "sha256": "0fdd482605d14622c0656c3c78ad6948b88bbaf78d30ecc28a28ddba494c65ea"
+        }
+      ],
+      "projection_depths_m": [
+        0.004999999888241291,
+        0.0061111110262572765,
+        0.007222222164273262,
+        0.00833333283662796,
+        0.009444444440305233,
+        0.010555555112659931,
+        0.011666666716337204,
+        0.012777777388691902,
+        0.0138888880610466,
+        0.014999999664723873
+      ]
+    },
+    "current": {
+      "backend": "current",
+      "config": {
+        "height": 5000,
+        "width": 4000,
+        "seed": 20261208,
+        "device": "gpu",
+        "threads": 12,
+        "interop_threads": 1,
+        "warmup_trials": 3,
+        "trials": 30,
+        "depth_min": 0.005,
+        "depth_max": 0.015,
+        "depth_count": 10,
+        "projection_batch_size": 1,
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "padding_factor": 1.0,
+        "use_next_power_of_two": true,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "bootstrap_samples": 10000,
+        "hardware": "Apple M4 Max; 128 GiB RAM"
+      },
+      "git": {
+        "commit": "2a81e4e63bcf363d038e157fd496ba34995900e0",
+        "working_tree_dirty": true
+      },
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/.venv/bin/python",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "machine": "arm64",
+      "versions": {
+        "numpy": "2.5.5",
+        "torch": "2.15.0",
+        "holorefocus": "0.1.0"
+      },
+      "package_directory": "/Users/rverleur/.codex/worktrees/main-pytorch/hologram/src/holorefocus",
+      "package_sha256": {
+        "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+        "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+        "hologram.py": "191babf5e16d687b8e232f2ffa6d65334e7664f6b53e1260e4ed1341104192a3",
+        "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+        "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+      },
+      "reference_manifest": {
+        "commit": "acc0272252b207e1ed1d93f392e9afe05da6446c",
+        "source_directory": "src/holorefocus",
+        "snapshot_directory": "benchmarks/python_reference",
+        "sha256": {
+          "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+          "analysis.py": "90614c52a47ec6fcacf0471db32030bae6da67814d8a15c1490309bf75b9bb38",
+          "hologram.py": "c864d813e6db4e71ef3f4b22796a0617cf8b661ea96d9bfffe0beb0e72625074",
+          "preprocessing.py": "0db26f7e4bdfd1fda05ec3f01eff0677597f7aa776c36ee54532527b147279e2",
+          "propagation.py": "9a68df85ad01c69fbb2b4873ca62cded28e4e65dc4d2b21d4f389fcdf5a25d57"
+        }
+      },
+      "harness_sha256": {
+        "__init__.py": "1c0e4a1699221325560ef890f7ea5d5a86f3b1dc892b56c8c25063cea585b3e1",
+        "benchmark_preparation.py": "372021d002a764563136e15a3615b3807aaa8f881ccf8d1eaeebe52c31ea53ac",
+        "benchmark_python.py": "c337c486046a9971d08c3eb75b9d55a5950a3307f4048bd463eb730936561b4c",
+        "validate_preparation.py": "cb0bdc156de24bcd77bfcca73399f75e47276def833c8c7bc572af5895baa577",
+        "validate_python.py": "2de0e3a6074586311a0a4bb8517c6ebff386c0ad669e22e090035e9b6452305c"
+      },
+      "input_dtype": "float32",
+      "complex_dtype": "complex64",
+      "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+      "device": "mps",
+      "gpu_name": "Apple GPU via MPS",
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "constructor_seconds": 0.409407291,
+      "construction_scope": "preprocessing and cached spectrum/kernel preparation only; no initial refocus",
+      "original_shape": [
+        5000,
+        4000
+      ],
+      "padded_shape": [
+        16384,
+        16384
+      ],
+      "actual_device": "mps:0",
+      "algorithm": "cached spectrum; x-first torch.fft.ifft; crop x; strided y inverse FFT; crop y then magnitude",
+      "actual_dtype": "torch.float32",
+      "actual_complex_dtype": "torch.complex64",
+      "outputs": [
+        {
+          "operation": "refocus",
+          "depth_m": 0.005,
+          "filename": "current_0.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "fdfaaca99c25dc60d9b1ae141cba71f9016e44e052be3b4f5ca4e8dab6427799"
+        },
+        {
+          "operation": "refocus",
+          "depth_m": 0.01,
+          "filename": "current_1.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "68494d1220a6c8f79adeaf7fe3c12ff8a48f2423ddc222dddf17c503ce138f70"
+        },
+        {
+          "operation": "refocus",
+          "depth_m": 0.015,
+          "filename": "current_2.npy",
+          "shape": [
+            5000,
+            4000
+          ],
+          "dtype": "float32",
+          "sha256": "167ea3c74cdabee6ccb498ec9105d0012f5df1a92e4579a3914da90ea8f1be59"
+        },
+        {
+          "operation": "projection",
+          "steps": 10,
+          "filename": "current_projection.npy",
+          "shape": [
+            5000,
+            4000,
+            2
+          ],
+          "dtype": "float32",
+          "sha256": "0fdd482605d14622c0656c3c78ad6948b88bbaf78d30ecc28a28ddba494c65ea"
+        }
+      ],
+      "projection_depths_m": [
+        0.004999999888241291,
+        0.0061111110262572765,
+        0.007222222164273262,
+        0.00833333283662796,
+        0.009444444440305233,
+        0.010555555112659931,
+        0.011666666716337204,
+        0.012777777388691902,
+        0.0138888880610466,
+        0.014999999664723873
+      ]
+    }
+  },
+  "comparisons": [
+    {
+      "operation": "refocus",
+      "finite": true,
+      "bitwise_equal": true,
+      "amplitude_rmse": 0.0,
+      "amplitude_normalized_rmse": 0.0,
+      "amplitude_max_absolute_error": 0.0,
+      "amplitude_mismatch_pixels": 0,
+      "depth_m": 0.005,
+      "amplitude_passed": true,
+      "passed": true
+    },
+    {
+      "operation": "refocus",
+      "finite": true,
+      "bitwise_equal": true,
+      "amplitude_rmse": 0.0,
+      "amplitude_normalized_rmse": 0.0,
+      "amplitude_max_absolute_error": 0.0,
+      "amplitude_mismatch_pixels": 0,
+      "depth_m": 0.01,
+      "amplitude_passed": true,
+      "passed": true
+    },
+    {
+      "operation": "refocus",
+      "finite": true,
+      "bitwise_equal": true,
+      "amplitude_rmse": 0.0,
+      "amplitude_normalized_rmse": 0.0,
+      "amplitude_max_absolute_error": 0.0,
+      "amplitude_mismatch_pixels": 0,
+      "depth_m": 0.015,
+      "amplitude_passed": true,
+      "passed": true
+    },
+    {
+      "operation": "projection",
+      "finite": true,
+      "bitwise_equal": true,
+      "amplitude_rmse": 0.0,
+      "amplitude_normalized_rmse": 0.0,
+      "amplitude_max_absolute_error": 0.0,
+      "amplitude_mismatch_pixels": 0,
+      "depth_mismatch_pixels": 0,
+      "depth_mismatch_fraction": 0.0,
+      "depths_exact": true,
+      "steps": 10,
+      "amplitude_passed": true,
+      "passed": true
+    }
+  ],
+  "input_sha256": "42c5bfcf5080f07f0f9b24d8493c66e80e06f464688357a375e5c5447b8e3d85",
+  "padded_shape": [
+    16384,
+    16384
+  ],
+  "passed": true,
+  "completed_utc": "2026-12-10T02:13:34.637954+00:00"
+}
