@@ -5,6 +5,7 @@ from __future__ import annotations
 import torch
 
 from .preprocessing import CropRegion
+from .propagation_product import propagation_product
 
 
 def build_rayleigh_sommerfeld_kernel(
@@ -35,6 +36,8 @@ def refocus_stack(
     depths: torch.Tensor,
     *,
     crop_region: CropRegion,
+    method: str = "auto",
+    pure_phase: bool = False,
 ) -> torch.Tensor:
     """Refocus prepared 1-D float32 phase distances kz into the spatial crop.
 
@@ -43,11 +46,11 @@ def refocus_stack(
     original padded propagation domain. Depths must be on the spectrum's device.
     """
 
-    depths = depths[:, None, None]
-
     # Each requested depth gets its own transfer function, but the cached
     # hologram spectrum is shared across the whole batch.
-    propagated_spectrum = spectrum.unsqueeze(0) * torch.exp(unit_kernel.unsqueeze(0) * depths)
+    propagated_spectrum = propagation_product(
+        spectrum, unit_kernel, depths, method=method, pure_phase=pure_phase,
+    )
 
     field = torch.fft.ifft(propagated_spectrum, dim=-1, norm="backward")
     field = field[..., crop_region.left:crop_region.right]

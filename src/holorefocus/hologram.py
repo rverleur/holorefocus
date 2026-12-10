@@ -25,6 +25,7 @@ class Hologram:
         use_next_power_of_two: bool = True, apodization: str | None = "hann",
         padding_mode: str = "replicate", padding_value: float = 0.0,
         device: str | torch.device = "auto",
+        fusion: str = "auto",
     ) -> None:
         self.wavelength = _finite_scalar(wavelength, "wavelength", positive=True)
         self.pixel_pitch = _finite_scalar(pixel_pitch, "pixel_pitch", positive=True)
@@ -33,6 +34,7 @@ class Hologram:
             background=background, padding_factor=padding_factor,
             use_next_power_of_two=use_next_power_of_two, apodization=apodization,
             padding_mode=padding_mode, padding_value=padding_value, device=device,
+            fusion=fusion,
         )
 
     @property

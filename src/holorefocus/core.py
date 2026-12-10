@@ -17,6 +17,7 @@ from .preprocessing import (
     prepare_spectrum,
 )
 from .propagation import build_rayleigh_sommerfeld_kernel, refocus_stack
+from .propagation_product import can_use_pure_phase
 
 
 ImageInput = np.ndarray | torch.Tensor
@@ -72,7 +73,11 @@ class DimensionlessHologram:
         padding_mode: str = "replicate",
         padding_value: float = 0.0,
         device: str | torch.device = "auto",
+        fusion: str = "auto",
     ) -> None:
+        if fusion not in ("auto", "eager", "compiled"):
+            raise ValueError("fusion must be 'auto', 'eager', or 'compiled'")
+        self.fusion = fusion
         self.wavelength_per_pixel = _finite_scalar(wavelength_per_pixel, "wavelength_per_pixel", positive=True)
         self.padding_factor = _finite_scalar(padding_factor, "padding_factor")
         if self.padding_factor < 0:
@@ -98,6 +103,7 @@ class DimensionlessHologram:
             raise ValueError(f"Unsupported apodization window: {apodization}")
         self._use_next_power_of_two = bool(use_next_power_of_two)
         self._prepare_frame(image)
+        self._pure_phase = can_use_pure_phase(self.padded_shape, self.wavelength_per_pixel)
         self.unit_kernel = build_rayleigh_sommerfeld_kernel(
             self.spectrum.shape,
             wavelength_per_pixel=self.wavelength_per_pixel,
@@ -220,6 +226,7 @@ class DimensionlessHologram:
         refocused_cropped = refocus_stack(
             self.spectrum, self.unit_kernel, depths,
             crop_region=self.crop_region,
+            method=self.fusion, pure_phase=self._pure_phase,
         )
 
         result = refocused_cropped[0] if scalar else refocused_cropped
@@ -259,5 +266,6 @@ class DimensionlessHologram:
             max_depth,
             steps=steps,
             batch_size=batch_size,
+            method=self.fusion, pure_phase=self._pure_phase,
         )
         return result.detach().cpu().numpy() if output == "numpy" else result
