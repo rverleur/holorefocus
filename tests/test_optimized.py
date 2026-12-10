@@ -1,12 +1,13 @@
 """Numerical parity with the original complete padded inverse transform."""
 
 import os
+import math
 
 import numpy as np
 import pytest
 import torch
 
-from holorefocus import Hologram
+from holorefocus import Hologram, DimensionlessHologram
 from holorefocus.propagation import refocus_stack
 
 
@@ -16,7 +17,7 @@ def device(request):
         return torch.device("cpu")
     if os.environ.get("HOLOREFOCUS_TEST_GPU") != "1":
         pytest.skip("Set HOLOREFOCUS_TEST_GPU=1 for hardware parity checks")
-    selected = Hologram._select_device("auto")
+    selected = DimensionlessHologram._select_device("auto")
     if selected.type == "cpu":
         pytest.fail("A supported GPU is required for this run")
     return selected
@@ -30,11 +31,11 @@ def make_hologram(device, shape=(11, 17), **options):
 
 
 def full_reference(hologram, depths):
-    depths = torch.as_tensor(depths, dtype=torch.float32, device=hologram.device).reshape(-1, 1, 1)
+    depths = torch.as_tensor(hologram._phase_distances(depths), dtype=torch.float32, device=hologram.device).reshape(-1, 1, 1)
     field = torch.fft.ifft2(
-        hologram.spectrum.unsqueeze(0) * torch.exp(hologram.unit_kernel.unsqueeze(0) * depths)
+        hologram.core.spectrum.unsqueeze(0) * torch.exp(hologram.core.unit_kernel.unsqueeze(0) * depths)
     ).abs()
-    region = hologram.crop_region
+    region = hologram.core.crop_region
     return field[..., region.top:region.bottom, region.left:region.right]
 
 
@@ -65,8 +66,13 @@ def test_pruning_preserves_signed_evanescent_propagation(device):
 @pytest.mark.parametrize("batch_size", [1, 3, 8])
 def test_projection_matches_full_transform_and_depth_selection(device, batch_size):
     h = make_hologram(device, (7, 9))
-    depths = torch.linspace(0.0, 0.0078125, 5, device=device, dtype=torch.float32)
-    amplitude, indices = full_reference(h, depths).min(dim=0)
+    phases = torch.linspace(0.0, h._phase_distances(0.0078125), 5, device=device, dtype=torch.float32)
+    field = torch.fft.ifft2(
+        h.core.spectrum.unsqueeze(0) * torch.exp(h.core.unit_kernel.unsqueeze(0) * phases[:, None, None])
+    ).abs()
+    crop = h.core.crop_region
+    amplitude, indices = field[..., crop.top:crop.bottom, crop.left:crop.right].min(dim=0)
+    depths = (phases / math.tau) * h.wavelength
     actual = h.minimum_amplitude_projection(0.0, 0.0078125, steps=5, batch_size=batch_size)
     torch.testing.assert_close(actual[..., 0], amplitude, rtol=1e-4, atol=2e-6)
     torch.testing.assert_close(actual[..., 1], depths[indices], rtol=0, atol=0)
@@ -76,8 +82,8 @@ def test_prepared_stack_helper_requires_a_crop(device):
     h = make_hologram(device)
     depth = torch.tensor([0.005], dtype=torch.float32, device=device)
     with pytest.raises(TypeError):
-        refocus_stack(h.spectrum, h.unit_kernel, depth)
-    cropped = refocus_stack(h.spectrum, h.unit_kernel, depth, crop_region=h.crop_region)
+        refocus_stack(h.core.spectrum, h.core.unit_kernel, h._phase_distances(depth))
+    cropped = refocus_stack(h.core.spectrum, h.core.unit_kernel, h._phase_distances(depth), crop_region=h.core.crop_region)
     assert cropped.shape == (1, *h.original_shape)
     torch.testing.assert_close(cropped, full_reference(h, depth), rtol=1e-4, atol=2e-6)
 
@@ -87,7 +93,7 @@ def test_global_default_dtype_does_not_change_single_precision_engine(device):
     try:
         torch.set_default_dtype(torch.float64)
         h = make_hologram(device)
-        assert h.spectrum.dtype == h.unit_kernel.dtype == torch.complex64
+        assert h.core.spectrum.dtype == h.core.unit_kernel.dtype == torch.complex64
         assert h.refocus(0.005).dtype == torch.float32
     finally:
         torch.set_default_dtype(previous)

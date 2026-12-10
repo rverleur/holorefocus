@@ -143,6 +143,26 @@ The suite passed **274 CPU/GPU tests** with two intentional CPU skips for MPS-on
 exact-arithmetic checks. Padding modes, nonzero constants, gradients, and
 non-power-of-two shapes are covered independently of the large benchmark.
 
+## Dimensionless core and frame reuse
+
+At `a20b088`, all propagation uses `r = wavelength/pixel_pitch` and phase distance
+`tau = 2*pi*depth/wavelength`; the dimensional `Hologram` is a conversion wrapper.
+The amplitude-only engine removes the uniform carrier and rationalizes the
+remaining coefficient. `new_frame(image)` reuses the optical coefficient,
+background and window while preparing an independent staged-FFT spectrum.
+
+The [full-resolution comparison](results/dimensionless_validation_full.json)
+uses an independent CPU complex128 dimensional propagation of the identical
+float32 prepared input. Every cropped pixel is compared; errors are divided by
+the peak prepared input amplitude. At 5 mm the maximum error falls from
+`7.897e-4` in the prior float32 implementation to `3.300e-5`; at 15 mm it falls
+from `1.624e-3` to `3.398e-5`. This is a numerical-accuracy comparison on the
+same padded grid, separate from padding-error selection. The [small-image
+comparison](results/dimensionless_validation_small.json) also includes negative
+propagation distances. Run `validate_dimensionless.py` from its IDE configuration
+to reproduce the check. Its recorded wall times are validation metadata, not
+repeated-trial benchmark results.
+
 ## Protocol
 
 - One seeded float32 noise image, shape `(5000, 4000)`, seed `20261208`.

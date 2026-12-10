@@ -10,7 +10,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from holorefocus import Hologram
+from holorefocus import Hologram, DimensionlessHologram
 
 
 @pytest.fixture(params=[
@@ -113,7 +113,7 @@ def test_constructor_only_prepares_caches(make_hologram, monkeypatch):
         raise AssertionError("Construction must not refocus the image")
     monkeypatch.setattr(Hologram, "refocus", unexpected_render)
     hologram = make_hologram()
-    assert hologram.spectrum.shape == hologram.unit_kernel.shape == hologram.padded_shape
+    assert hologram.core.spectrum.shape == hologram.core.unit_kernel.shape == hologram.padded_shape
     for old_attribute in (
         "raw_hologram", "windowed_hologram", "padded_hologram", "current_depths",
         "refocused_hologram", "minimum_projection",
@@ -244,12 +244,12 @@ def test_auto_fallback_and_explicit_device_selection(monkeypatch):
     if hasattr(torch.backends, "mps"):
         monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
     with pytest.raises((TypeError, ValueError)):
-        Hologram._select_device(None)
-    assert Hologram._select_device("auto") == torch.device("cpu")
-    assert Hologram._select_device(torch.device("cpu")) == torch.device("cpu")
+        DimensionlessHologram._select_device(None)
+    assert DimensionlessHologram._select_device("auto") == torch.device("cpu")
+    assert DimensionlessHologram._select_device(torch.device("cpu")) == torch.device("cpu")
     with pytest.raises(RuntimeError, match="No CUDA or MPS GPU"):
-        Hologram._select_device("gpu")
+        DimensionlessHologram._select_device("gpu")
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
-    assert Hologram._select_device("auto") == torch.device("cuda")
-    assert Hologram._select_device("gpu") == torch.device("cuda")
-    assert Hologram._select_device("cpu") == torch.device("cpu")
+    assert DimensionlessHologram._select_device("auto") == torch.device("cuda")
+    assert DimensionlessHologram._select_device("gpu") == torch.device("cuda")
+    assert DimensionlessHologram._select_device("cpu") == torch.device("cpu")

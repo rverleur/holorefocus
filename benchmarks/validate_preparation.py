@@ -71,10 +71,11 @@ def _export(payload):
 
     engine = cls(image=image, **_constructor_options(config, device))
     synchronize()
+    prepared = engine.core if backend == "current" else engine
     report["original_shape"] = list(engine.original_shape)
-    if list(engine.padded_shape) != report["padded_shape"] or _crop_metadata(engine.crop_region) != report["crop_region"]:
+    if list(engine.padded_shape) != report["padded_shape"] or _crop_metadata(prepared.crop_region) != report["crop_region"]:
         raise AssertionError("Constructor and stateless preparation disagree on padding/crop")
-    constructor_spectrum = _export_array(engine.spectrum)
+    constructor_spectrum = _export_array(prepared.spectrum)
     report["constructor_spectrum_sha256"] = constructor_spectrum["sha256"]
     report["constructor_matches_stateless_bitwise"] = constructor_spectrum["sha256"] == report["spectrum"]["sha256"]
     if not report["constructor_matches_stateless_bitwise"]:
@@ -103,7 +104,7 @@ def _export(payload):
                               **_export_array(projection, directory / filename)})
     report["projection_depths_m"] = torch.linspace(
         config.depth_min, config.depth_max, payload["projection_steps"],
-        device=engine.spectrum.device, dtype=torch.float32,
+        device=engine.device, dtype=torch.float32,
     ).cpu().tolist()
     _write(directory / f"{backend}.json", report)
     print(f"{backend}: exported refocus and projection validation outputs", flush=True)
