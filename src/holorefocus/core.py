@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from copy import copy
-import math
 from numbers import Integral, Real
 
 import numpy as np
@@ -18,7 +18,6 @@ from .preprocessing import (
 )
 from .propagation import build_rayleigh_sommerfeld_kernel, refocus_stack
 from .propagation_product import can_use_pure_phase
-
 
 ImageInput = np.ndarray | torch.Tensor
 DepthInput = float | int | np.number | np.ndarray | Iterable[float] | torch.Tensor
@@ -78,7 +77,9 @@ class DimensionlessHologram:
         if fusion not in ("auto", "eager", "compiled"):
             raise ValueError("fusion must be 'auto', 'eager', or 'compiled'")
         self.fusion = fusion
-        self.wavelength_per_pixel = _finite_scalar(wavelength_per_pixel, "wavelength_per_pixel", positive=True)
+        self.wavelength_per_pixel = _finite_scalar(
+            wavelength_per_pixel, "wavelength_per_pixel", positive=True
+        )
         self.padding_factor = _finite_scalar(padding_factor, "padding_factor")
         if self.padding_factor < 0:
             raise ValueError("padding_factor must be non-negative")
@@ -97,7 +98,8 @@ class DimensionlessHologram:
         self._background = background.clone() if background is not None else None
         self._window = (
             build_hann_window(self.original_shape, self.device, torch.float32)
-            if apodization == "hann" else None
+            if apodization == "hann"
+            else None
         )
         if apodization not in (None, "hann"):
             raise ValueError(f"Unsupported apodization window: {apodization}")
@@ -105,7 +107,9 @@ class DimensionlessHologram:
             raise ValueError("fft_size must be 'auto', 'exact', or 'power2'")
         self.fft_size = fft_size
         self._prepare_frame(image)
-        self._pure_phase = can_use_pure_phase(self.padded_shape, self.wavelength_per_pixel)
+        self._pure_phase = can_use_pure_phase(
+            self.padded_shape, self.wavelength_per_pixel
+        )
         self.unit_kernel = build_rayleigh_sommerfeld_kernel(
             self.spectrum.shape,
             wavelength_per_pixel=self.wavelength_per_pixel,
@@ -118,12 +122,14 @@ class DimensionlessHologram:
             prepared = prepared * self._window
         self._prepared_image = prepared
         self.spectrum, self.crop_region = prepare_spectrum(
-            prepared, self.padding_factor, mode=self.padding_mode,
+            prepared,
+            self.padding_factor,
+            mode=self.padding_mode,
             constant_value=self.padding_value,
             fft_size=self.fft_size,
         )
 
-    def new_frame(self, image: ImageInput) -> "DimensionlessHologram":
+    def new_frame(self, image: ImageInput) -> DimensionlessHologram:
         """Prepare a new frame, explicitly reusing this frame's optical setup.
 
         Shape, device, background, window, padding and propagation coefficients
@@ -161,7 +167,9 @@ class DimensionlessHologram:
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
             return torch.device("mps")
         if device == "gpu":
-            raise RuntimeError("No CUDA or MPS GPU is available; use device='cpu' or 'auto'")
+            raise RuntimeError(
+                "No CUDA or MPS GPU is available; use device='cpu' or 'auto'"
+            )
         return torch.device("cpu")
 
     def _coerce_depths(self, depth: DepthInput) -> tuple[torch.Tensor, bool]:
@@ -189,7 +197,9 @@ class DimensionlessHologram:
             try:
                 depth = list(depth)
             except TypeError as error:
-                raise ValueError("depth must be a scalar or an iterable of real numbers") from error
+                raise ValueError(
+                    "depth must be a scalar or an iterable of real numbers"
+                ) from error
         array = _numpy_float32(depth, "depth")
         if array.ndim > 1:
             raise ValueError("depth must be a scalar or a one-dimensional sequence")
@@ -197,7 +207,9 @@ class DimensionlessHologram:
             raise ValueError("depth input must contain at least one value")
         if not np.isfinite(array).all():
             raise ValueError("depth must be finite in float32")
-        return torch.from_numpy(array.reshape(-1)).to(device=self.device), array.ndim == 0
+        return torch.from_numpy(array.reshape(-1)).to(
+            device=self.device
+        ), array.ndim == 0
 
     @property
     def original_shape(self) -> tuple[int, int]:
@@ -211,7 +223,9 @@ class DimensionlessHologram:
 
         return tuple(self.spectrum.shape)
 
-    def refocus(self, depth: DepthInput, *, output: str = "tensor") -> torch.Tensor | np.ndarray:
+    def refocus(
+        self, depth: DepthInput, *, output: str = "tensor"
+    ) -> torch.Tensor | np.ndarray:
         """Refocus at dimensionless phase distances kz, returning float32 amplitudes.
 
         A scalar returns ``(H, W)``; a sequence returns ``(D, H, W)``, including
@@ -226,9 +240,12 @@ class DimensionlessHologram:
 
         depths, scalar = self._coerce_depths(depth)
         refocused_cropped = refocus_stack(
-            self.spectrum, self.unit_kernel, depths,
+            self.spectrum,
+            self.unit_kernel,
+            depths,
             crop_region=self.crop_region,
-            method=self.fusion, pure_phase=self._pure_phase,
+            method=self.fusion,
+            pure_phase=self._pure_phase,
         )
 
         result = refocused_cropped[0] if scalar else refocused_cropped
@@ -268,6 +285,7 @@ class DimensionlessHologram:
             max_depth,
             steps=steps,
             batch_size=batch_size,
-            method=self.fusion, pure_phase=self._pure_phase,
+            method=self.fusion,
+            pure_phase=self._pure_phase,
         )
         return result.detach().cpu().numpy() if output == "numpy" else result

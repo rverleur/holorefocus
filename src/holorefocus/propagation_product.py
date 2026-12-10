@@ -6,16 +6,15 @@ limited to the measured large-MPS, purely propagating case; all other devices
 and smaller grids use eager execution unless compilation is requested explicitly.
 """
 
+import math
+import warnings
 from dataclasses import dataclass, field
 from itertools import count
-import math
 from numbers import Integral
 from threading import Lock, RLock
 from types import FunctionType
-import warnings
 
 import torch
-
 
 _MIN_AUTO_BINS = 2048**2
 _MAX_COMPILED_LAYOUTS = 32
@@ -29,7 +28,9 @@ _AUTO_DISABLED_DEVICES = {}
 
 def can_use_pure_phase(shape, ratio):
     """Prove a float32-safe propagating band using host Nyquist bounds only."""
-    if len(shape) != 2 or any(isinstance(n, bool) or not isinstance(n, Integral) or n < 1 for n in shape):
+    if len(shape) != 2 or any(
+        isinstance(n, bool) or not isinstance(n, Integral) or n < 1 for n in shape
+    ):
         raise ValueError("shape must contain two positive integer dimensions")
     try:
         ratio = float(ratio)
@@ -57,7 +58,10 @@ def _tracks_gradients(values):
     if torch.is_grad_enabled() and any(value.requires_grad for value in values):
         return True
     # Forward AD remains enabled inside no_grad(), so it needs a separate check.
-    return any(torch.autograd.forward_ad.unpack_dual(value).tangent is not None for value in values)
+    return any(
+        torch.autograd.forward_ad.unpack_dual(value).tangent is not None
+        for value in values
+    )
 
 
 def effective_method(spectrum, coefficient, phases, method="auto", *, pure_phase=False):
@@ -72,7 +76,15 @@ def effective_method(spectrum, coefficient, phases, method="auto", *, pure_phase
         return "compiled"
     if str(spectrum.device) in _AUTO_DISABLED_DEVICES:
         return "eager"
-    return "compiled" if (spectrum.device.type == "mps" and spectrum.numel() >= _MIN_AUTO_BINS and pure_phase) else "eager"
+    return (
+        "compiled"
+        if (
+            spectrum.device.type == "mps"
+            and spectrum.numel() >= _MIN_AUTO_BINS
+            and pure_phase
+        )
+        else "eager"
+    )
 
 
 def _real_components(spectrum_parts, coefficient_parts, phases, pure_phase=False):
@@ -87,7 +99,10 @@ def _real_components(spectrum_parts, coefficient_parts, phases, pure_phase=False
         transfer_imag = magnitude * torch.sin(angle)
     real = spectrum_parts[..., 0].unsqueeze(0)
     imag = spectrum_parts[..., 1].unsqueeze(0)
-    return real * transfer_real - imag * transfer_imag, real * transfer_imag + imag * transfer_real
+    return (
+        real * transfer_real - imag * transfer_imag,
+        real * transfer_imag + imag * transfer_real,
+    )
 
 
 def _packed_product(spectrum_parts, coefficient_parts, phases, pure_phase=False):
@@ -112,10 +127,24 @@ def _fresh_function():
 def _layout_key(values, pure_phase):
     # Absolute storage offsets are runtime pointer information, not a layout:
     # projection batches slice one phase vector and must reuse the same graph.
-    layouts = tuple((str(value.device), tuple(value.shape), tuple(value.stride()),
-                     value.requires_grad, value.is_inference()) for value in values)
-    return (layouts, pure_phase, torch.is_grad_enabled(), torch.is_inference_mode_enabled(),
-            torch.are_deterministic_algorithms_enabled(), torch.get_num_threads())
+    layouts = tuple(
+        (
+            str(value.device),
+            tuple(value.shape),
+            tuple(value.stride()),
+            value.requires_grad,
+            value.is_inference(),
+        )
+        for value in values
+    )
+    return (
+        layouts,
+        pure_phase,
+        torch.is_grad_enabled(),
+        torch.is_inference_mode_enabled(),
+        torch.are_deterministic_algorithms_enabled(),
+        torch.get_num_threads(),
+    )
 
 
 def _entry_for(key):
@@ -123,7 +152,9 @@ def _entry_for(key):
         if key in _CACHE:
             return _CACHE[key]
         if len(_CACHE) >= _MAX_COMPILED_LAYOUTS:
-            raise RuntimeError(f"Propagation compilation cache reached {_MAX_COMPILED_LAYOUTS} layouts; using a new process permits new layouts")
+            raise RuntimeError(
+                f"Propagation compilation cache reached {_MAX_COMPILED_LAYOUTS} layouts; using a new process permits new layouts"
+            )
         entry = _Entry()
         _CACHE[key] = entry
         return entry
@@ -141,7 +172,9 @@ def _invoke(entry, values, pure_phase):
         if entry.ready:
             return entry.function(*values, pure_phase)
         try:
-            entry.function = torch.compile(_fresh_function(), fullgraph=True, dynamic=False)
+            entry.function = torch.compile(
+                _fresh_function(), fullgraph=True, dynamic=False
+            )
             result = entry.function(*values, pure_phase)
         except (MemoryError, torch.OutOfMemoryError):
             raise
@@ -159,17 +192,25 @@ def _warn_auto_failure(reason):
         if _AUTO_WARNING_EMITTED:
             return
         _AUTO_WARNING_EMITTED = True
-    warnings.warn(f"Automatic propagation fusion is unavailable; using eager PyTorch. {reason}", RuntimeWarning, stacklevel=3)
+    warnings.warn(
+        f"Automatic propagation fusion is unavailable; using eager PyTorch. {reason}",
+        RuntimeWarning,
+        stacklevel=3,
+    )
 
 
 def compilation_diagnostics():
     """Return compilation status/reasons without retaining tensors or outputs."""
     with _CACHE_LOCK:
         return {
-            "cached_layouts": len(_CACHE), "capacity": _MAX_COMPILED_LAYOUTS,
+            "cached_layouts": len(_CACHE),
+            "capacity": _MAX_COMPILED_LAYOUTS,
             "ready_layouts": sum(entry.ready for entry in _CACHE.values()),
-            "failures": [{"layout": repr(key), "reason": entry.failure}
-                         for key, entry in _CACHE.items() if entry.failure is not None],
+            "failures": [
+                {"layout": repr(key), "reason": entry.failure}
+                for key, entry in _CACHE.items()
+                if entry.failure is not None
+            ],
             "capacity_failure": _CAPACITY_FAILURE,
             "auto_disabled_devices": dict(_AUTO_DISABLED_DEVICES),
             "auto_warning_emitted": _AUTO_WARNING_EMITTED,
@@ -177,10 +218,14 @@ def compilation_diagnostics():
 
 
 def _eager(spectrum, coefficient, phases):
-    return spectrum.unsqueeze(0) * torch.exp(coefficient.unsqueeze(0) * phases[:, None, None])
+    return spectrum.unsqueeze(0) * torch.exp(
+        coefficient.unsqueeze(0) * phases[:, None, None]
+    )
 
 
-def propagation_product(spectrum, coefficient, phases, *, method="auto", pure_phase=False):
+def propagation_product(
+    spectrum, coefficient, phases, *, method="auto", pure_phase=False
+):
     """Return complex64 [D,H,W] S*exp(tau*K), preserving inputs and gradients.
 
     Inputs must share a device: complex64 spectrum/coefficient [H,W] and float32
@@ -199,21 +244,38 @@ def propagation_product(spectrum, coefficient, phases, *, method="auto", pure_ph
     usable at capacity, while new automatic layouts fall back instead of churn.
     """
     global _CAPACITY_FAILURE
-    if not all(isinstance(value, torch.Tensor) for value in (spectrum, coefficient, phases)):
+    if not all(
+        isinstance(value, torch.Tensor) for value in (spectrum, coefficient, phases)
+    ):
         raise TypeError("spectrum, coefficient, and phases must be tensors")
-    if spectrum.ndim != 2 or min(spectrum.shape) == 0 or coefficient.shape != spectrum.shape:
-        raise ValueError("spectrum and coefficient must have matching nonempty 2D shapes")
+    if (
+        spectrum.ndim != 2
+        or min(spectrum.shape) == 0
+        or coefficient.shape != spectrum.shape
+    ):
+        raise ValueError(
+            "spectrum and coefficient must have matching nonempty 2D shapes"
+        )
     if phases.ndim != 1 or phases.numel() == 0:
         raise ValueError("phases must be a nonempty 1D tensor")
-    if spectrum.dtype != torch.complex64 or coefficient.dtype != torch.complex64 or phases.dtype != torch.float32:
+    if (
+        spectrum.dtype != torch.complex64
+        or coefficient.dtype != torch.complex64
+        or phases.dtype != torch.float32
+    ):
         raise ValueError("spectrum/coefficient must be complex64 and phases float32")
     if spectrum.device != coefficient.device or spectrum.device != phases.device:
         raise ValueError("spectrum, coefficient, and phases must share a device")
-    selected = effective_method(spectrum, coefficient, phases, method, pure_phase=pure_phase)
+    selected = effective_method(
+        spectrum, coefficient, phases, method, pure_phase=pure_phase
+    )
     if selected == "eager":
         return _eager(spectrum, coefficient, phases)
-    values = (torch.view_as_real(spectrum.resolve_conj().resolve_neg()),
-              torch.view_as_real(coefficient.resolve_conj().resolve_neg()), phases)
+    values = (
+        torch.view_as_real(spectrum.resolve_conj().resolve_neg()),
+        torch.view_as_real(coefficient.resolve_conj().resolve_neg()),
+        phases,
+    )
     key = _layout_key(values, pure_phase)
     try:
         entry = _entry_for(key)

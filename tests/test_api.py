@@ -10,16 +10,21 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from holorefocus import Hologram, DimensionlessHologram
+from holorefocus import DimensionlessHologram, Hologram
 
 
-@pytest.fixture(params=[
-    "cpu",
-    pytest.param("gpu", marks=pytest.mark.skipif(
-        os.environ.get("HOLOREFOCUS_TEST_GPU") != "1",
-        reason="Set HOLOREFOCUS_TEST_GPU=1 for hardware API checks",
-    )),
-])
+@pytest.fixture(
+    params=[
+        "cpu",
+        pytest.param(
+            "gpu",
+            marks=pytest.mark.skipif(
+                os.environ.get("HOLOREFOCUS_TEST_GPU") != "1",
+                reason="Set HOLOREFOCUS_TEST_GPU=1 for hardware API checks",
+            ),
+        ),
+    ]
+)
 def device(request):
     if request.param == "cpu":
         return "cpu"
@@ -34,18 +39,24 @@ def device(request):
 def make_hologram(device):
     def make(image=None, **options):
         defaults = dict(
-            wavelength=532e-9, pixel_pitch=1.07e-6,
-            padding_factor=0.0, fft_size="exact",
-            apodization=None, device=device,
+            wavelength=532e-9,
+            pixel_pitch=1.07e-6,
+            padding_factor=0.0,
+            fft_size="exact",
+            apodization=None,
+            device=device,
         )
         defaults.update(options)
         if image is None:
             image = np.arange(48, dtype=np.float32).reshape(8, 6) / 48
         return Hologram(image, **defaults)
+
     return make
 
 
-@pytest.mark.parametrize("kind", ["float64", "uint16", "fortran", "reversed", "readonly", "tensor64"])
+@pytest.mark.parametrize(
+    "kind", ["float64", "uint16", "fortran", "reversed", "readonly", "tensor64"]
+)
 def test_images_and_backgrounds_are_float32_without_mutating_input(make_hologram, kind):
     image = np.arange(48, dtype=np.float64).reshape(8, 6) - 12
     background = np.full((8, 6), 2.0, dtype=np.float64)
@@ -77,20 +88,29 @@ def test_prepared_image_does_not_alias_numpy_input(make_hologram):
     image = np.ones((8, 6), dtype=np.float32)
     hologram = make_hologram(image)
     image[:] = 9
-    np.testing.assert_allclose(hologram.refocus(0.0, output="numpy"), np.ones_like(image),
-                               rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(
+        hologram.refocus(0.0, output="numpy"), np.ones_like(image), rtol=1e-6, atol=1e-6
+    )
 
 
-@pytest.mark.parametrize("depth,is_scalar", [
-    (0.003, True), (np.float32(0.003), True), (np.array(0.003), True),
-    (torch.tensor(0.003, dtype=torch.float64), True),
-    ([0.003], False), (np.array([0.003]), False),
-    (torch.tensor([0.003], dtype=torch.float64), False),
-])
+@pytest.mark.parametrize(
+    "depth,is_scalar",
+    [
+        (0.003, True),
+        (np.float32(0.003), True),
+        (np.array(0.003), True),
+        (torch.tensor(0.003, dtype=torch.float64), True),
+        ([0.003], False),
+        (np.array([0.003]), False),
+        (torch.tensor([0.003], dtype=torch.float64), False),
+    ],
+)
 def test_depth_input_rank_controls_output_shape(make_hologram, depth, is_scalar):
     hologram = make_hologram()
     result = hologram.refocus(depth)
-    assert result.shape == (hologram.original_shape if is_scalar else (1, *hologram.original_shape))
+    assert result.shape == (
+        hologram.original_shape if is_scalar else (1, *hologram.original_shape)
+    )
     assert result.dtype == torch.float32
     assert result.device == hologram.device
 
@@ -98,10 +118,12 @@ def test_depth_input_rank_controls_output_shape(make_hologram, depth, is_scalar)
 @pytest.mark.parametrize("count", [1, 2])
 def test_depth_generator_is_consumed_once_and_returns_a_stack(make_hologram, count):
     consumed = []
+
     def depths():
         for depth in (0.001, 0.003)[:count]:
             consumed.append(depth)
             yield depth
+
     hologram = make_hologram()
     result = hologram.refocus(depths())
     assert consumed == [0.001, 0.003][:count]
@@ -111,12 +133,21 @@ def test_depth_generator_is_consumed_once_and_returns_a_stack(make_hologram, cou
 def test_constructor_only_prepares_caches(make_hologram, monkeypatch):
     def unexpected_render(*args, **kwargs):
         raise AssertionError("Construction must not refocus the image")
+
     monkeypatch.setattr(Hologram, "refocus", unexpected_render)
     hologram = make_hologram()
-    assert hologram.core.spectrum.shape == hologram.core.unit_kernel.shape == hologram.padded_shape
+    assert (
+        hologram.core.spectrum.shape
+        == hologram.core.unit_kernel.shape
+        == hologram.padded_shape
+    )
     for old_attribute in (
-        "raw_hologram", "windowed_hologram", "padded_hologram", "current_depths",
-        "refocused_hologram", "minimum_projection",
+        "raw_hologram",
+        "windowed_hologram",
+        "padded_hologram",
+        "current_depths",
+        "refocused_hologram",
+        "minimum_projection",
     ):
         assert not hasattr(hologram, old_attribute)
 
@@ -136,10 +167,14 @@ def test_engine_does_not_retain_returned_output_graphs(make_hologram, operation)
     assert reference() is None
 
 
-def test_host_scalar_depth_validation_does_not_query_tensor_values(make_hologram, monkeypatch):
+def test_host_scalar_depth_validation_does_not_query_tensor_values(
+    make_hologram, monkeypatch
+):
     hologram = make_hologram()
+
     def unexpected_tensor_validation(*args, **kwargs):
         raise AssertionError("Scalar depth validation should stay on the host")
+
     monkeypatch.setattr(torch, "isfinite", unexpected_tensor_validation)
     result = hologram.refocus(0.003)
     assert result.shape == hologram.original_shape
@@ -159,7 +194,9 @@ def test_numpy_and_tensor_outputs_match_and_survive_later_calls(make_hologram):
 
 
 def test_refocus_preserves_tensor_autograd(make_hologram):
-    image = torch.linspace(0.1, 1.0, 48, dtype=torch.float64).reshape(8, 6).requires_grad_()
+    image = (
+        torch.linspace(0.1, 1.0, 48, dtype=torch.float64).reshape(8, 6).requires_grad_()
+    )
     hologram = make_hologram(image)
     hologram.refocus(0.003).square().mean().backward()
     assert image.grad is not None
@@ -171,30 +208,55 @@ def test_projection_output_choices_and_first_depth_ties(make_hologram):
     hologram = make_hologram(np.zeros((8, 6), dtype=np.float32))
     tensor = hologram.minimum_amplitude_projection(0.005, 0.015, steps=4)
     array = hologram.minimum_amplitude_projection(
-        0.005, 0.015, steps=4, batch_size=2, output="numpy",
+        0.005,
+        0.015,
+        steps=4,
+        batch_size=2,
+        output="numpy",
     )
     assert isinstance(array, np.ndarray) and array.dtype == np.float32
     assert isinstance(tensor, torch.Tensor) and tensor.device == hologram.device
     assert tensor.dtype == torch.float32 and array.shape == (8, 6, 2)
     np.testing.assert_array_equal(array, tensor.cpu().numpy())
     np.testing.assert_array_equal(array[..., 0], np.zeros((8, 6), dtype=np.float32))
-    np.testing.assert_array_equal(array[..., 1], np.full((8, 6), 0.005, dtype=np.float32))
+    np.testing.assert_array_equal(
+        array[..., 1], np.full((8, 6), 0.005, dtype=np.float32)
+    )
 
 
-@pytest.mark.parametrize("depth", [
-    np.nan, np.inf, 1e50, np.array([np.nan]), torch.tensor([float("inf")]),
-    [], np.array([]), 1j, [[0.003]], np.array([[0.003]]), torch.tensor([[0.003]]),
-])
+@pytest.mark.parametrize(
+    "depth",
+    [
+        np.nan,
+        np.inf,
+        1e50,
+        np.array([np.nan]),
+        torch.tensor([float("inf")]),
+        [],
+        np.array([]),
+        1j,
+        [[0.003]],
+        np.array([[0.003]]),
+        torch.tensor([[0.003]]),
+    ],
+)
 def test_invalid_depths_are_rejected(make_hologram, depth):
     hologram = make_hologram()
     with pytest.raises(ValueError, match="depth"):
         hologram.refocus(depth)
 
 
-@pytest.mark.parametrize("image", [
-    np.ones((2, 3, 4)), np.empty((0, 3)), np.empty((3, 0)), np.array(1.0),
-    np.ones((2, 3), dtype=np.complex64), torch.ones((2, 3), dtype=torch.complex64),
-])
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.ones((2, 3, 4)),
+        np.empty((0, 3)),
+        np.empty((3, 0)),
+        np.array(1.0),
+        np.ones((2, 3), dtype=np.complex64),
+        torch.ones((2, 3), dtype=torch.complex64),
+    ],
+)
 def test_invalid_images_are_rejected(make_hologram, image):
     with pytest.raises(ValueError, match="image"):
         make_hologram(image)
@@ -248,7 +310,9 @@ def test_auto_fallback_and_explicit_device_selection(monkeypatch):
     with pytest.raises((TypeError, ValueError)):
         DimensionlessHologram._select_device(None)
     assert DimensionlessHologram._select_device("auto") == torch.device("cpu")
-    assert DimensionlessHologram._select_device(torch.device("cpu")) == torch.device("cpu")
+    assert DimensionlessHologram._select_device(torch.device("cpu")) == torch.device(
+        "cpu"
+    )
     with pytest.raises(RuntimeError, match="No CUDA or MPS GPU"):
         DimensionlessHologram._select_device("gpu")
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)

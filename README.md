@@ -29,12 +29,15 @@ from holorefocus import Hologram
 image = np.random.default_rng(0).random((256, 256), dtype=np.float32)
 holo = Hologram(image, wavelength=532e-9, pixel_pitch=1.07e-6, device="auto")
 
-amplitude = holo.refocus(0.010)                    # Tensor on holo.device
-host_image = holo.refocus(0.010, output="numpy")   # NumPy array, includes readback
-stack = holo.refocus([0.005, 0.010, 0.015])         # Tensor: (3, height, width)
+amplitude = holo.refocus(0.010)  # Tensor on holo.device
+host_image = holo.refocus(0.010, output="numpy")  # NumPy array, includes readback
+stack = holo.refocus([0.005, 0.010, 0.015])  # Tensor: (3, height, width)
 projection = holo.minimum_amplitude_projection(
-    0.005, 0.015, steps=20, output="numpy",
-)                                                # NumPy: (height, width, 2)
+    0.005,
+    0.015,
+    steps=20,
+    output="numpy",
+)  # NumPy: (height, width, 2)
 ```
 
 See [examples/refocus.py](examples/refocus.py) for an IDE-ready script with configuration at the bottom.

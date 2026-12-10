@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import torch
 import torch.nn.functional as F
@@ -65,7 +65,9 @@ def normalize_hologram(
     return torch.clamp(normalized, min=0.0)
 
 
-def build_hann_window(shape: tuple[int, int], device: torch.device, dtype: torch.dtype) -> torch.Tensor:
+def build_hann_window(
+    shape: tuple[int, int], device: torch.device, dtype: torch.dtype
+) -> torch.Tensor:
     """Build a separable 2D Hann window for the provided shape."""
 
     height, width = shape
@@ -134,8 +136,14 @@ def prepare_spectrum(
     pad_left = int(padding_factor * width)
     geometric_height = height + 2 * pad_top
     geometric_width = width + 2 * pad_left
-    target_height = next_power_of_two(geometric_height) if use_next_power_of_two else geometric_height
-    target_width = next_power_of_two(geometric_width) if use_next_power_of_two else geometric_width
+    target_height = (
+        next_power_of_two(geometric_height)
+        if use_next_power_of_two
+        else geometric_height
+    )
+    target_width = (
+        next_power_of_two(geometric_width) if use_next_power_of_two else geometric_width
+    )
     extra_bottom = target_height - geometric_height
     extra_right = target_width - geometric_width
 
@@ -145,27 +153,39 @@ def prepare_spectrum(
     extend_rows = target_height != height
     row_indices = None
     if extend_rows:
-        row_indices = torch.arange(height, device="cpu", dtype=torch.int64).reshape(1, 1, -1)
+        row_indices = torch.arange(height, device="cpu", dtype=torch.int64).reshape(
+            1, 1, -1
+        )
         padding_options = {"mode": mode}
         if mode == "constant":
             padding_options["value"] = height
-            image = _pad_tensor(image, (0, 0, 0, 1), mode="constant", constant_value=constant_value)
+            image = _pad_tensor(
+                image, (0, 0, 0, 1), mode="constant", constant_value=constant_value
+            )
         row_indices = F.pad(row_indices, (pad_top, pad_top), **padding_options)
         if extra_bottom:
             row_indices = F.pad(row_indices, (0, extra_bottom), **padding_options)
 
     padded_x = _pad_tensor(
-        image, (pad_left, pad_left, 0, 0), mode=mode, constant_value=constant_value,
+        image,
+        (pad_left, pad_left, 0, 0),
+        mode=mode,
+        constant_value=constant_value,
     )
     if extra_right:
         padded_x = _pad_tensor(
-            padded_x, (0, extra_right, 0, 0), mode=mode, constant_value=constant_value,
+            padded_x,
+            (0, extra_right, 0, 0),
+            mode=mode,
+            constant_value=constant_value,
         )
     # fft2 uses a complex transform on the real image. Match that arithmetic:
     # a real-input 1-D FFT can choose a different algorithm and rounding path.
     transformed_x = torch.fft.fft(padded_x.to(torch.complex64), dim=-1, norm="backward")
     if row_indices is not None:
-        transformed_x = transformed_x.index_select(0, row_indices.reshape(-1).to(image.device))
+        transformed_x = transformed_x.index_select(
+            0, row_indices.reshape(-1).to(image.device)
+        )
     spectrum = torch.fft.fft(transformed_x, dim=-2, norm="backward")
 
     crop_region = CropRegion(

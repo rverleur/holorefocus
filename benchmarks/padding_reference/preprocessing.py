@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import torch
 import torch.nn.functional as F
@@ -65,7 +65,9 @@ def normalize_hologram(
     return torch.clamp(normalized, min=0.0)
 
 
-def build_hann_window(shape: tuple[int, int], device: torch.device, dtype: torch.dtype) -> torch.Tensor:
+def build_hann_window(
+    shape: tuple[int, int], device: torch.device, dtype: torch.dtype
+) -> torch.Tensor:
     """Build a separable 2D Hann window for the provided shape."""
 
     height, width = shape

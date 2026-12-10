@@ -27,7 +27,9 @@ def compute_minimum_amplitude_projection(
     """
 
     device = spectrum.device
-    depths = torch.linspace(min_depth, max_depth, steps, device=device, dtype=torch.float32)
+    depths = torch.linspace(
+        min_depth, max_depth, steps, device=device, dtype=torch.float32
+    )
 
     min_values = torch.full(
         (crop_region.height, crop_region.width),
@@ -43,7 +45,10 @@ def compute_minimum_amplitude_projection(
 
     for depth_batch in depths.split(batch_size):
         cropped_batch = refocus_stack(
-            spectrum, unit_kernel, depth_batch, crop_region=crop_region,
+            spectrum,
+            unit_kernel,
+            depth_batch,
+            crop_region=crop_region,
         )
 
         # A vectorized per-batch minimum keeps the logic clearer and avoids the

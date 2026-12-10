@@ -4,15 +4,14 @@ import numpy as np
 
 from holorefocus import Hologram
 
-
 if __name__ == "__main__":
     # Replace this synthetic image with your real 2-D image and background.
     image = np.random.default_rng(0).random((256, 256), dtype=np.float32)
     background = None
-    wavelength = 532e-9       # metres
-    pixel_pitch = 1.07e-6     # metres per pixel
+    wavelength = 532e-9  # metres
+    pixel_pitch = 1.07e-6  # metres per pixel
     depths = [0.005, 0.010, 0.015]  # metres
-    device = "auto"           # CUDA, then MPS, then CPU
+    device = "auto"  # CUDA, then MPS, then CPU
     projection_steps = 20
     projection_batch_size = 1
 
@@ -27,7 +26,8 @@ if __name__ == "__main__":
     # Reuse the prepared object; NumPy output is ready for host-side inspection.
     stack = hologram.refocus(depths, output="numpy")
     projection = hologram.minimum_amplitude_projection(
-        depths[0], depths[-1],
+        depths[0],
+        depths[-1],
         steps=projection_steps,
         batch_size=projection_batch_size,
         output="numpy",

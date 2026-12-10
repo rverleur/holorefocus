@@ -1,6 +1,6 @@
 """Public package interface for holorefocus hologram refocusing."""
 
-from .hologram import Hologram
 from .core import DimensionlessHologram
+from .hologram import Hologram
 
-__all__ = ["Hologram", "DimensionlessHologram"]
+__all__ = ["DimensionlessHologram", "Hologram"]

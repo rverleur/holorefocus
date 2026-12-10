@@ -23,8 +23,12 @@ def build_rayleigh_sommerfeld_kernel(
     """
 
     height, width = shape
-    frequency_y = torch.fft.fftfreq(height, d=pixel_pitch, device=device, dtype=torch.float32)
-    frequency_x = torch.fft.fftfreq(width, d=pixel_pitch, device=device, dtype=torch.float32)
+    frequency_y = torch.fft.fftfreq(
+        height, d=pixel_pitch, device=device, dtype=torch.float32
+    )
+    frequency_x = torch.fft.fftfreq(
+        width, d=pixel_pitch, device=device, dtype=torch.float32
+    )
     fy, fx = torch.meshgrid(frequency_y, frequency_x, indexing="ij")
 
     # The square root naturally becomes complex for evanescent components,
@@ -52,10 +56,12 @@ def refocus_stack(
 
     # Each requested depth gets its own transfer function, but the cached
     # hologram spectrum is shared across the whole batch.
-    propagated_spectrum = spectrum.unsqueeze(0) * torch.exp(unit_kernel.unsqueeze(0) * depths)
+    propagated_spectrum = spectrum.unsqueeze(0) * torch.exp(
+        unit_kernel.unsqueeze(0) * depths
+    )
 
     field = torch.fft.ifft(propagated_spectrum, dim=-1, norm="backward")
-    field = field[..., crop_region.left:crop_region.right]
+    field = field[..., crop_region.left : crop_region.right]
     field = torch.fft.ifft(field, dim=-2, norm="backward")
-    field = field[..., crop_region.top:crop_region.bottom, :]
+    field = field[..., crop_region.top : crop_region.bottom, :]
     return torch.abs(field)

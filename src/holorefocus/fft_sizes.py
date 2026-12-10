@@ -13,14 +13,32 @@ from numbers import Integral
 # Unknown backends keep the exact requested extent; no runtime autotuning occurs.
 _PROFILES: dict[str, dict[str, int]] = {
     "cpu": {
-        "radix2": 10, "radix3": 8, "radix5": 8, "radix7": 8, "rough": 35,
-        "grid": 100, "prepare_grid": 100, "input": 50, "output": 50,
-        "overhead": 0, "kernel_grid": 250, "minimum_gain_percent": 5,
+        "radix2": 10,
+        "radix3": 8,
+        "radix5": 8,
+        "radix7": 8,
+        "rough": 35,
+        "grid": 100,
+        "prepare_grid": 100,
+        "input": 50,
+        "output": 50,
+        "overhead": 0,
+        "kernel_grid": 250,
+        "minimum_gain_percent": 5,
     },
     "mps": {
-        "radix2": 1, "radix3": 1, "radix5": 8, "radix7": 8, "rough": 48,
-        "grid": 150, "prepare_grid": 250, "input": 139, "output": 139,
-        "overhead": 3_500_000_000, "kernel_grid": 250, "minimum_gain_percent": 5,
+        "radix2": 1,
+        "radix3": 1,
+        "radix5": 8,
+        "radix7": 8,
+        "rough": 48,
+        "grid": 150,
+        "prepare_grid": 250,
+        "input": 139,
+        "output": 139,
+        "overhead": 3_500_000_000,
+        "kernel_grid": 250,
+        "minimum_gain_percent": 5,
     },
 }
 
@@ -55,12 +73,16 @@ def _estimated_work(original, shape, profile):
 
 
 def _shape(value, name):
-    if len(value) != 2 or any(isinstance(n, bool) or not isinstance(n, Integral) or n < 1 for n in value):
+    if len(value) != 2 or any(
+        isinstance(n, bool) or not isinstance(n, Integral) or n < 1 for n in value
+    ):
         raise ValueError(f"{name} must contain two positive integers")
     return tuple(int(n) for n in value)
 
 
-def choose_fft_shape(original_shape, geometric_shape, *, policy="auto", device_type="cpu"):
+def choose_fft_shape(
+    original_shape, geometric_shape, *, policy="auto", device_type="cpu"
+):
     """Return an FFT shape at least as large as the requested geometric domain.
 
     ``exact`` leaves that domain unchanged; ``power2`` rounds both dimensions.
@@ -87,7 +109,11 @@ def choose_fft_shape(original_shape, geometric_shape, *, policy="auto", device_t
     best_shape, best_cost = exact, base_cost
     for shape in choices:
         cost = _estimated_work(original, shape, profile)
-        if (cost, shape[0] * shape[1], shape) < (best_cost, best_shape[0] * best_shape[1], best_shape):
+        if (cost, shape[0] * shape[1], shape) < (
+            best_cost,
+            best_shape[0] * best_shape[1],
+            best_shape,
+        ):
             best_shape, best_cost = shape, cost
     if best_cost * 100 <= base_cost * (100 - profile["minimum_gain_percent"]):
         return best_shape

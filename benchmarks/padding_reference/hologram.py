@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 import math
+from collections.abc import Iterable
 from numbers import Integral, Real
 
 import numpy as np
@@ -16,7 +16,6 @@ from .preprocessing import (
     pad_hologram,
 )
 from .propagation import build_rayleigh_sommerfeld_kernel, refocus_stack
-
 
 ImageInput = np.ndarray | torch.Tensor
 DepthInput = float | int | np.number | np.ndarray | Iterable[float] | torch.Tensor
@@ -134,7 +133,9 @@ class Hologram:
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
             return torch.device("mps")
         if device == "gpu":
-            raise RuntimeError("No CUDA or MPS GPU is available; use device='cpu' or 'auto'")
+            raise RuntimeError(
+                "No CUDA or MPS GPU is available; use device='cpu' or 'auto'"
+            )
         return torch.device("cpu")
 
     def _coerce_depths(self, depth: DepthInput) -> tuple[torch.Tensor, bool]:
@@ -162,7 +163,9 @@ class Hologram:
             try:
                 depth = list(depth)
             except TypeError as error:
-                raise ValueError("depth must be a scalar or an iterable of real numbers") from error
+                raise ValueError(
+                    "depth must be a scalar or an iterable of real numbers"
+                ) from error
         array = _numpy_float32(depth, "depth")
         if array.ndim > 1:
             raise ValueError("depth must be a scalar or a one-dimensional sequence")
@@ -170,7 +173,9 @@ class Hologram:
             raise ValueError("depth input must contain at least one value")
         if not np.isfinite(array).all():
             raise ValueError("depth must be finite in float32")
-        return torch.from_numpy(array.reshape(-1)).to(device=self.device), array.ndim == 0
+        return torch.from_numpy(array.reshape(-1)).to(
+            device=self.device
+        ), array.ndim == 0
 
     @property
     def original_shape(self) -> tuple[int, int]:
@@ -184,7 +189,9 @@ class Hologram:
 
         return tuple(self.spectrum.shape)
 
-    def refocus(self, depth: DepthInput, *, output: str = "tensor") -> torch.Tensor | np.ndarray:
+    def refocus(
+        self, depth: DepthInput, *, output: str = "tensor"
+    ) -> torch.Tensor | np.ndarray:
         """Refocus at depths in metres, returning float32 amplitudes.
 
         A scalar returns ``(H, W)``; a sequence returns ``(D, H, W)``, including
@@ -199,7 +206,9 @@ class Hologram:
 
         depths, scalar = self._coerce_depths(depth)
         refocused_cropped = refocus_stack(
-            self.spectrum, self.unit_kernel, depths,
+            self.spectrum,
+            self.unit_kernel,
+            depths,
             crop_region=self.crop_region,
         )
 

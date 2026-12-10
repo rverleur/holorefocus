@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from copy import copy
 import math
+from copy import copy
 
 import numpy as np
 import torch
 
-from .core import DimensionlessHologram, DepthInput, ImageInput, _finite_scalar
+from .core import DepthInput, DimensionlessHologram, ImageInput, _finite_scalar
 
 
 class Hologram:
@@ -20,20 +20,32 @@ class Hologram:
     """
 
     def __init__(
-        self, image: ImageInput, *, wavelength: float, pixel_pitch: float,
-        background: ImageInput | None = None, padding_factor: float = 1.0,
-        fft_size: str = "auto", apodization: str | None = "hann",
-        padding_mode: str = "replicate", padding_value: float = 0.0,
+        self,
+        image: ImageInput,
+        *,
+        wavelength: float,
+        pixel_pitch: float,
+        background: ImageInput | None = None,
+        padding_factor: float = 1.0,
+        fft_size: str = "auto",
+        apodization: str | None = "hann",
+        padding_mode: str = "replicate",
+        padding_value: float = 0.0,
         device: str | torch.device = "auto",
         fusion: str = "auto",
     ) -> None:
         self.wavelength = _finite_scalar(wavelength, "wavelength", positive=True)
         self.pixel_pitch = _finite_scalar(pixel_pitch, "pixel_pitch", positive=True)
         self.core = DimensionlessHologram(
-            image, wavelength_per_pixel=self.wavelength / self.pixel_pitch,
-            background=background, padding_factor=padding_factor,
-            fft_size=fft_size, apodization=apodization,
-            padding_mode=padding_mode, padding_value=padding_value, device=device,
+            image,
+            wavelength_per_pixel=self.wavelength / self.pixel_pitch,
+            background=background,
+            padding_factor=padding_factor,
+            fft_size=fft_size,
+            apodization=apodization,
+            padding_mode=padding_mode,
+            padding_value=padding_value,
+            device=device,
             fusion=fusion,
         )
 
@@ -61,7 +73,9 @@ class Hologram:
             try:
                 depth = list(depth)
             except TypeError as error:
-                raise ValueError("depth must be a scalar or an iterable of real numbers") from error
+                raise ValueError(
+                    "depth must be a scalar or an iterable of real numbers"
+                ) from error
         if np.isscalar(depth):
             return (_finite_scalar(depth, "depth") / self.wavelength) * math.tau
         array = np.asarray(depth)
@@ -69,13 +83,20 @@ class Hologram:
             raise ValueError("depth must contain real numeric values")
         return (array.astype(np.float64) / self.wavelength) * math.tau
 
-    def refocus(self, depth: DepthInput, *, output: str = "tensor") -> torch.Tensor | np.ndarray:
+    def refocus(
+        self, depth: DepthInput, *, output: str = "tensor"
+    ) -> torch.Tensor | np.ndarray:
         """Return cropped amplitude at depths in the constructor's length unit."""
         return self.core.refocus(self._phase_distances(depth), output=output)
 
     def minimum_amplitude_projection(
-        self, min_depth: float, max_depth: float, *, steps: int,
-        batch_size: int = 1, output: str = "tensor",
+        self,
+        min_depth: float,
+        max_depth: float,
+        *,
+        steps: int,
+        batch_size: int = 1,
+        output: str = "tensor",
     ) -> torch.Tensor | np.ndarray:
         """Return minimum amplitude and depth in the constructor's length unit."""
         if output not in ("tensor", "numpy"):
@@ -83,12 +104,15 @@ class Hologram:
         result = self.core.minimum_amplitude_projection(
             (_finite_scalar(min_depth, "min_depth") / self.wavelength) * math.tau,
             (_finite_scalar(max_depth, "max_depth") / self.wavelength) * math.tau,
-            steps=steps, batch_size=batch_size,
+            steps=steps,
+            batch_size=batch_size,
         )
-        dimensional = torch.stack((result[..., 0], (result[..., 1] / math.tau) * self.wavelength), dim=-1)
+        dimensional = torch.stack(
+            (result[..., 0], (result[..., 1] / math.tau) * self.wavelength), dim=-1
+        )
         return dimensional.detach().cpu().numpy() if output == "numpy" else dimensional
 
-    def new_frame(self, image: ImageInput) -> "Hologram":
+    def new_frame(self, image: ImageInput) -> Hologram:
         """Return an independent frame reusing the same optics and preprocessing."""
         frame = copy(self)
         frame.core = self.core.new_frame(image)

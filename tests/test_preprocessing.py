@@ -41,7 +41,9 @@ def test_padding_returns_crop_that_restores_original_image():
     )
 
     padded = torch.fft.ifft2(spectrum).real
-    restored = padded[crop_region.top:crop_region.bottom, crop_region.left:crop_region.right]
+    restored = padded[
+        crop_region.top : crop_region.bottom, crop_region.left : crop_region.right
+    ]
 
     assert padded.shape == (8, 8)
     torch.testing.assert_close(restored, image, rtol=1e-6, atol=1e-6)

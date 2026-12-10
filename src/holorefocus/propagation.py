@@ -23,8 +23,12 @@ def build_rayleigh_sommerfeld_kernel(
     """
 
     height, width = shape
-    qy = wavelength_per_pixel * torch.fft.fftfreq(height, device=device, dtype=torch.float32)
-    qx = wavelength_per_pixel * torch.fft.fftfreq(width, device=device, dtype=torch.float32)
+    qy = wavelength_per_pixel * torch.fft.fftfreq(
+        height, device=device, dtype=torch.float32
+    )
+    qx = wavelength_per_pixel * torch.fft.fftfreq(
+        width, device=device, dtype=torch.float32
+    )
     radius_squared = qy[:, None].square() + qx[None, :].square()
     axial = torch.sqrt((1.0 - radius_squared).to(torch.complex64))
     return 1j * radius_squared / (1.0 + axial)
@@ -49,11 +53,15 @@ def refocus_stack(
     # Each requested depth gets its own transfer function, but the cached
     # hologram spectrum is shared across the whole batch.
     propagated_spectrum = propagation_product(
-        spectrum, unit_kernel, depths, method=method, pure_phase=pure_phase,
+        spectrum,
+        unit_kernel,
+        depths,
+        method=method,
+        pure_phase=pure_phase,
     )
 
     field = torch.fft.ifft(propagated_spectrum, dim=-1, norm="backward")
-    field = field[..., crop_region.left:crop_region.right]
+    field = field[..., crop_region.left : crop_region.right]
     field = torch.fft.ifft(field, dim=-2, norm="backward")
-    field = field[..., crop_region.top:crop_region.bottom, :]
+    field = field[..., crop_region.top : crop_region.bottom, :]
     return torch.abs(field)

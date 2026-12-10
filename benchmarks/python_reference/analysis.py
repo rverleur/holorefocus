@@ -31,7 +31,9 @@ def compute_minimum_amplitude_projection(
         raise ValueError("batch_size must be at least 1")
 
     device = spectrum.device
-    depths = torch.linspace(min_depth, max_depth, steps, device=device, dtype=torch.float32)
+    depths = torch.linspace(
+        min_depth, max_depth, steps, device=device, dtype=torch.float32
+    )
 
     min_values = torch.full(
         (crop_region.height, crop_region.width),

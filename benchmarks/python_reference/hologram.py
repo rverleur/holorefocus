@@ -15,7 +15,6 @@ from .preprocessing import (
 )
 from .propagation import build_rayleigh_sommerfeld_kernel, refocus_stack
 
-
 DepthInput = float | int | Sequence[float] | torch.Tensor
 
 
@@ -100,7 +99,9 @@ class Hologram:
         if torch.is_tensor(depth):
             depths = depth.to(device=self.device, dtype=torch.float32).flatten()
         elif isinstance(depth, (float, int)):
-            depths = torch.tensor([float(depth)], device=self.device, dtype=torch.float32)
+            depths = torch.tensor(
+                [float(depth)], device=self.device, dtype=torch.float32
+            )
         else:
             depths = torch.tensor(list(depth), device=self.device, dtype=torch.float32)
 
@@ -125,7 +126,9 @@ class Hologram:
         """Refocus the hologram at one depth or a stack of depths."""
 
         self.current_depths = self._coerce_depths(depth)
-        refocused_stack_tensor = refocus_stack(self.spectrum, self.unit_kernel, self.current_depths)
+        refocused_stack_tensor = refocus_stack(
+            self.spectrum, self.unit_kernel, self.current_depths
+        )
         refocused_cropped = crop_to_region(refocused_stack_tensor, self.crop_region)
 
         if self.current_depths.numel() == 1:

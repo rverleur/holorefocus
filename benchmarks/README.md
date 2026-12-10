@@ -332,7 +332,9 @@ from benchmarks.validate_dimensionless import ValidationConfig, validate
 
 results_directory = "benchmarks/results/current"
 validate(ValidationConfig(), output_path=f"{results_directory}/physics_validation.json")
-run_benchmarks(BenchmarkConfig(), output_directory=results_directory, backends=("current",))
+run_benchmarks(
+    BenchmarkConfig(), output_directory=results_directory, backends=("current",)
+)
 ```
 
 Accuracy validation runs outside timings in isolated worker processes. It

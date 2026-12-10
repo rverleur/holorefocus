@@ -6,25 +6,24 @@ and result bookkeeping are excluded from measured public API calls.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
 import hashlib
 import importlib.metadata
 import importlib.util
 import inspect
 import json
 import math
-from pathlib import Path
 import platform
 import statistics
 import subprocess
 import sys
 import time
 import traceback
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 import torch
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,15 +54,46 @@ class BenchmarkConfig:
 
 
 def _config(value=None):
-    config = BenchmarkConfig(**value) if isinstance(value, dict) else value or BenchmarkConfig()
-    integers = (config.height, config.width, config.seed, config.threads, config.interop_threads,
-                config.trials, config.depth_count, config.projection_batch_size, config.bootstrap_samples)
+    config = (
+        BenchmarkConfig(**value)
+        if isinstance(value, dict)
+        else value or BenchmarkConfig()
+    )
+    integers = (
+        config.height,
+        config.width,
+        config.seed,
+        config.threads,
+        config.interop_threads,
+        config.trials,
+        config.depth_count,
+        config.projection_batch_size,
+        config.bootstrap_samples,
+    )
     if any(not isinstance(value, int) or isinstance(value, bool) for value in integers):
         raise ValueError("Dimensions, seed, thread and trial counts must be integers")
-    if min(config.height, config.width, config.threads, config.interop_threads, config.trials,
-           config.depth_count, config.projection_batch_size, config.bootstrap_samples) < 1:
-        raise ValueError("Dimensions, thread counts, trial counts and batch size must be positive")
-    if config.seed < 0 or not isinstance(config.warmup_trials, int) or isinstance(config.warmup_trials, bool) or config.warmup_trials < 0:
+    if (
+        min(
+            config.height,
+            config.width,
+            config.threads,
+            config.interop_threads,
+            config.trials,
+            config.depth_count,
+            config.projection_batch_size,
+            config.bootstrap_samples,
+        )
+        < 1
+    ):
+        raise ValueError(
+            "Dimensions, thread counts, trial counts and batch size must be positive"
+        )
+    if (
+        config.seed < 0
+        or not isinstance(config.warmup_trials, int)
+        or isinstance(config.warmup_trials, bool)
+        or config.warmup_trials < 0
+    ):
         raise ValueError("Seed and warmup_trials must be nonnegative integers")
     if not np.isfinite([config.depth_min, config.depth_max]).all():
         raise ValueError("Depths must be finite")
@@ -81,8 +111,14 @@ def _write(path, report):
 def _git_metadata():
     try:
         return {
-            "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-            "working_tree_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
+            "commit": subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+            ).strip(),
+            "working_tree_dirty": bool(
+                subprocess.check_output(
+                    ["git", "status", "--porcelain"], cwd=ROOT, text=True
+                ).strip()
+            ),
         }
     except (OSError, subprocess.CalledProcessError):
         return {"commit": None, "working_tree_dirty": None}
@@ -95,7 +131,9 @@ def _load_reference(directory, manifest_path, name):
             raise AssertionError(f"Frozen reference changed: {filename}")
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(
-            name, directory / "__init__.py", submodule_search_locations=[str(directory)],
+            name,
+            directory / "__init__.py",
+            submodule_search_locations=[str(directory)],
         )
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
@@ -105,14 +143,16 @@ def _load_reference(directory, manifest_path, name):
 
 def _reference_class():
     return _load_reference(
-        ROOT / "benchmarks/python_reference", ROOT / "benchmarks/reference_manifest.json",
+        ROOT / "benchmarks/python_reference",
+        ROOT / "benchmarks/reference_manifest.json",
         "_holorefocus_original_benchmark",
     )
 
 
 def _padding_reference_class():
     return _load_reference(
-        ROOT / "benchmarks/padding_reference", ROOT / "benchmarks/padding_reference/manifest.json",
+        ROOT / "benchmarks/padding_reference",
+        ROOT / "benchmarks/padding_reference/manifest.json",
         "_holorefocus_preparation_reference",
     )
 
@@ -124,6 +164,7 @@ def _class(backend):
         return _padding_reference_class()
     if backend == "current":
         from holorefocus import Hologram
+
         return Hologram
     raise ValueError("backend must be 'reference', 'reference_bdf2', or 'current'")
 
@@ -134,13 +175,17 @@ def _select_device(request):
             return torch.device("cuda")
         if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
             return torch.device("mps")
-        raise RuntimeError("This benchmark requires a supported GPU; no CPU fallback is allowed")
+        raise RuntimeError(
+            "This benchmark requires a supported GPU; no CPU fallback is allowed"
+        )
     device = torch.device(request)
     if device.type not in {"cpu", "cuda", "mps"}:
         raise ValueError("Benchmark synchronization supports CPU, CUDA and MPS only")
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is unavailable")
-    if device.type == "mps" and not (hasattr(torch.backends, "mps") and torch.backends.mps.is_available()):
+    if device.type == "mps" and not (
+        hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
+    ):
         raise RuntimeError("MPS was requested but is unavailable")
     return device
 
@@ -163,17 +208,32 @@ def _metadata(backend, config):
         except importlib.metadata.PackageNotFoundError:
             versions[package] = None
     return {
-        "backend": backend, "config": asdict(config), "git": _git_metadata(),
-        "python": sys.version, "python_executable": sys.executable,
-        "platform": platform.platform(), "machine": platform.machine(), "versions": versions,
+        "backend": backend,
+        "config": asdict(config),
+        "git": _git_metadata(),
+        "python": sys.version,
+        "python_executable": sys.executable,
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "versions": versions,
         "package_directory": str(directory),
-        "package_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(directory.glob("*.py"))},
-        "reference_manifest": json.loads((
-            ROOT / "benchmarks/padding_reference/manifest.json" if backend == "reference_bdf2"
-            else ROOT / "benchmarks/reference_manifest.json"
-        ).read_text()),
-        "harness_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted((ROOT / "benchmarks").glob("*.py"))},
-        "input_dtype": "float32", "complex_dtype": "complex64",
+        "package_sha256": {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(directory.glob("*.py"))
+        },
+        "reference_manifest": json.loads(
+            (
+                ROOT / "benchmarks/padding_reference/manifest.json"
+                if backend == "reference_bdf2"
+                else ROOT / "benchmarks/reference_manifest.json"
+            ).read_text()
+        ),
+        "harness_sha256": {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted((ROOT / "benchmarks").glob("*.py"))
+        },
+        "input_dtype": "float32",
+        "complex_dtype": "complex64",
     }
 
 
@@ -191,27 +251,40 @@ def _prepare(backend, config):
         torch.set_num_interop_threads(config.interop_threads)
     device = _select_device(config.device)
     synchronize = _synchronizer(device)
-    image = np.random.default_rng(config.seed).random((config.height, config.width), dtype=np.float32)
+    image = np.random.default_rng(config.seed).random(
+        (config.height, config.width), dtype=np.float32
+    )
     metadata = {
         "input_sha256": hashlib.sha256(memoryview(image)).hexdigest(),
-        "device": str(device), "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else ("Apple GPU via MPS" if device.type == "mps" else None),
-        "actual_threads": {"intraop": torch.get_num_threads(), "interop": torch.get_num_interop_threads()},
+        "device": str(device),
+        "gpu_name": torch.cuda.get_device_name(device)
+        if device.type == "cuda"
+        else ("Apple GPU via MPS" if device.type == "mps" else None),
+        "actual_threads": {
+            "intraop": torch.get_num_threads(),
+            "interop": torch.get_num_interop_threads(),
+        },
     }
     cls = _class(backend)
     synchronize()
     started = time.perf_counter_ns()
     engine = cls(
-        image=torch.from_numpy(image), wavelength=config.wavelength, pixel_pitch=config.pixel_pitch,
-        padding_factor=config.padding_factor, **_fft_options(config, backend),
-        apodization=config.apodization, padding_mode=config.padding_mode,
-        padding_value=config.padding_value, device=device,
+        image=torch.from_numpy(image),
+        wavelength=config.wavelength,
+        pixel_pitch=config.pixel_pitch,
+        padding_factor=config.padding_factor,
+        **_fft_options(config, backend),
+        apodization=config.apodization,
+        padding_mode=config.padding_mode,
+        padding_value=config.padding_value,
+        device=device,
     )
     synchronize()
     metadata["constructor_seconds"] = (time.perf_counter_ns() - started) / 1e9
     metadata["construction_scope"] = (
         "preprocessing, cached spectrum/kernel preparation, and initial zero-depth refocus"
-        if backend == "reference" else
-        "preprocessing and cached spectrum/kernel preparation only; no initial refocus"
+        if backend == "reference"
+        else "preprocessing and cached spectrum/kernel preparation only; no initial refocus"
     )
     prepared = engine.core if backend == "current" else engine
     metadata["original_shape"] = list(engine.original_shape)
@@ -219,12 +292,15 @@ def _prepare(backend, config):
     metadata["actual_device"] = str(prepared.spectrum.device)
     metadata["algorithm"] = (
         "cached spectrum; full torch.fft.ifft2; magnitude then crop"
-        if backend == "reference" else
-        "cached spectrum; dimensionless carrier-removed propagation for current; x-first inverse FFT; crop x; strided y inverse FFT; crop y then magnitude"
+        if backend == "reference"
+        else "cached spectrum; dimensionless carrier-removed propagation for current; x-first inverse FFT; crop x; strided y inverse FFT; crop y then magnitude"
     )
     metadata["actual_dtype"] = str(prepared.spectrum.real.dtype)
     metadata["actual_complex_dtype"] = str(prepared.spectrum.dtype)
-    if metadata["actual_dtype"] != "torch.float32" or metadata["actual_complex_dtype"] != "torch.complex64":
+    if (
+        metadata["actual_dtype"] != "torch.float32"
+        or metadata["actual_complex_dtype"] != "torch.complex64"
+    ):
         raise AssertionError("Expected float32/complex64 preparation")
     if hasattr(engine, "optimization_info"):
         metadata["optimization"] = engine.optimization_info
@@ -241,18 +317,24 @@ def _projection(engine, backend, config):
     options = {"steps": config.depth_count, "batch_size": config.projection_batch_size}
     if backend != "reference":
         options["output"] = "numpy"
-    return engine.minimum_amplitude_projection(config.depth_min, config.depth_max, **options)
+    return engine.minimum_amplitude_projection(
+        config.depth_min, config.depth_max, **options
+    )
 
 
 def _summarize(times, config):
     values = np.asarray(times, dtype=np.float64)
     rng = np.random.default_rng(config.seed + 1)
-    means = values[rng.integers(0, len(values), size=(config.bootstrap_samples, len(values)))].mean(axis=1)
+    means = values[
+        rng.integers(0, len(values), size=(config.bootstrap_samples, len(values)))
+    ].mean(axis=1)
     return {
-        "trials": len(times), "mean_seconds": statistics.mean(times),
+        "trials": len(times),
+        "mean_seconds": statistics.mean(times),
         "median_seconds": statistics.median(times),
         "sample_stddev_seconds": statistics.stdev(times) if len(times) > 1 else 0.0,
-        "min_seconds": min(times), "max_seconds": max(times),
+        "min_seconds": min(times),
+        "max_seconds": max(times),
         "mean_95pct_ci_seconds": np.quantile(means, [0.025, 0.975]).tolist(),
         "ci_method": "seeded percentile bootstrap of individual trial means",
         "bootstrap_samples": config.bootstrap_samples,
@@ -265,26 +347,40 @@ def _sampling_metadata(engine, config, depths, *, projection_steps=None):
     steps = config.depth_count if projection_steps is None else projection_steps
     current = hasattr(engine, "core")
     report = {
-        "depth_sampling_model": "dimensionless_phase_float32" if current else "dimensional_depth_float32",
+        "depth_sampling_model": "dimensionless_phase_float32"
+        if current
+        else "dimensional_depth_float32",
         "refocus_requested_depths_m": depths,
         "projection_requested_bounds_m": [config.depth_min, config.depth_max],
     }
     if current:
-        phases = torch.tensor([(depth / config.wavelength) * math.tau for depth in depths],
-                              device=engine.device, dtype=torch.float32)
+        phases = torch.tensor(
+            [(depth / config.wavelength) * math.tau for depth in depths],
+            device=engine.device,
+            dtype=torch.float32,
+        )
         projection_phases = torch.linspace(
             (config.depth_min / config.wavelength) * math.tau,
             (config.depth_max / config.wavelength) * math.tau,
-            steps, device=engine.device, dtype=torch.float32,
+            steps,
+            device=engine.device,
+            dtype=torch.float32,
         )
         report["refocus_phase_float32_rad"] = phases.cpu().tolist()
         report["projection_phase_float32_rad"] = projection_phases.cpu().tolist()
         # Match the dimensional wrapper's device operations and their rounding.
         projection_depths = (projection_phases / math.tau) * config.wavelength
     else:
-        report["refocus_float32_depths_m"] = [float(np.float32(depth)) for depth in depths]
-        projection_depths = torch.linspace(config.depth_min, config.depth_max, steps,
-                                          device=engine.device, dtype=torch.float32)
+        report["refocus_float32_depths_m"] = [
+            float(np.float32(depth)) for depth in depths
+        ]
+        projection_depths = torch.linspace(
+            config.depth_min,
+            config.depth_max,
+            steps,
+            device=engine.device,
+            dtype=torch.float32,
+        )
         report["projection_legacy_float32_depths_m"] = projection_depths.cpu().tolist()
     report["projection_result_depths_m"] = projection_depths.cpu().tolist()
     return report
@@ -307,7 +403,13 @@ def benchmark(backend, operation, output_path, config=None):
     if operation not in {"resident", "host", "projection"}:
         raise ValueError("operation must be resident, host, or projection")
     report = _metadata(backend, config)
-    report.update(operation=operation, status="preparing", started_utc=datetime.now(timezone.utc).isoformat(), warmups=[], measurements=[])
+    report.update(
+        operation=operation,
+        status="preparing",
+        started_utc=datetime.now(timezone.utc).isoformat(),
+        warmups=[],
+        measurements=[],
+    )
     report["timing_scope"] = {
         "resident": "public refocus returning a tensor on the selected device; synchronized completion; no host transfer",
         "host": "public refocus and completed float32 NumPy output, including host transfer",
@@ -317,10 +419,19 @@ def benchmark(backend, operation, output_path, config=None):
     try:
         engine, synchronize, prepared = _prepare(backend, config)
         report.update(prepared)
-        depths = np.linspace(config.depth_min, config.depth_max, config.depth_count).tolist()
+        depths = np.linspace(
+            config.depth_min, config.depth_max, config.depth_count
+        ).tolist()
         report.update(_sampling_metadata(engine, config, depths))
-        report["depth_sequence_m"] = report["projection_result_depths_m"] if operation == "projection" else depths
-        for phase, count in (("warmups", config.warmup_trials), ("measurements", config.trials)):
+        report["depth_sequence_m"] = (
+            report["projection_result_depths_m"]
+            if operation == "projection"
+            else depths
+        )
+        for phase, count in (
+            ("warmups", config.warmup_trials),
+            ("measurements", config.trials),
+        ):
             report["status"] = phase
             for trial in range(count):
                 depth = depths[trial % len(depths)]
@@ -334,12 +445,22 @@ def benchmark(backend, operation, output_path, config=None):
                     result = _projection(engine, backend, config)
                 synchronize()
                 seconds = (time.perf_counter_ns() - started) / 1e9
-                expected_shape = (config.height, config.width, 2) if operation == "projection" else (config.height, config.width)
+                expected_shape = (
+                    (config.height, config.width, 2)
+                    if operation == "projection"
+                    else (config.height, config.width)
+                )
                 if tuple(result.shape) != expected_shape:
                     raise AssertionError("Unexpected output shape")
                 if operation == "resident":
-                    if not isinstance(result, torch.Tensor) or result.dtype != torch.float32 or result.device != engine.device:
-                        raise AssertionError("Resident result must be float32 on the selected device")
+                    if (
+                        not isinstance(result, torch.Tensor)
+                        or result.dtype != torch.float32
+                        or result.device != engine.device
+                    ):
+                        raise AssertionError(
+                            "Resident result must be float32 on the selected device"
+                        )
                 elif not isinstance(result, np.ndarray) or result.dtype != np.float32:
                     raise AssertionError("Host result must be a float32 NumPy array")
                 row = {"trial": trial + 1, "seconds": seconds}
@@ -347,39 +468,74 @@ def benchmark(backend, operation, output_path, config=None):
                     row["depth_m"] = depth
                 report[phase].append(row)
                 _write(output_path, report)
-                print(f"{backend}/{operation}: {phase} {trial + 1}/{count}: {seconds:.6f}s", flush=True)
+                print(
+                    f"{backend}/{operation}: {phase} {trial + 1}/{count}: {seconds:.6f}s",
+                    flush=True,
+                )
         # Validation/readback below are deliberately outside every timed call.
         last = result.detach().cpu().numpy() if torch.is_tensor(result) else result
         if not np.isfinite(last).all():
             raise AssertionError("Output contains nonfinite values")
         report["last_output_finite"] = True
-        report["last_output_sha256"] = hashlib.sha256(memoryview(np.ascontiguousarray(last))).hexdigest()
-        report["summary"] = _summarize([row["seconds"] for row in report["measurements"]], config)
-        report.update(status="complete", completed_utc=datetime.now(timezone.utc).isoformat())
+        report["last_output_sha256"] = hashlib.sha256(
+            memoryview(np.ascontiguousarray(last))
+        ).hexdigest()
+        report["summary"] = _summarize(
+            [row["seconds"] for row in report["measurements"]], config
+        )
+        report.update(
+            status="complete", completed_utc=datetime.now(timezone.utc).isoformat()
+        )
         _write(output_path, report)
         return report
     except BaseException as error:
-        report.update(status="failed", error=str(error), traceback=traceback.format_exc())
+        report.update(
+            status="failed", error=str(error), traceback=traceback.format_exc()
+        )
         _write(output_path, report)
         raise
 
 
-def run_benchmarks(config=None, output_directory=None, *, backends=("reference", "current"), operations=("resident", "host", "projection")):
+def run_benchmarks(
+    config=None,
+    output_directory=None,
+    *,
+    backends=("reference", "current"),
+    operations=("resident", "host", "projection"),
+):
     """Run each comparison case sequentially in a new Python interpreter."""
     config = _config(config)
-    directory = Path(output_directory or ROOT / "benchmarks/results/api_cleanup").resolve()
+    directory = Path(
+        output_directory or ROOT / "benchmarks/results/api_cleanup"
+    ).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     reports = []
     code = "import json,sys; from benchmarks.benchmark_python import benchmark; benchmark(**json.load(sys.stdin))"
     for backend in backends:
         for operation in operations:
             output_path = directory / f"{backend}_{operation}.json"
-            payload = dict(backend=backend, operation=operation, output_path=str(output_path), config=asdict(config))
-            subprocess.run([sys.executable, "-c", code], input=json.dumps(payload), text=True, cwd=ROOT, check=True)
+            payload = dict(
+                backend=backend,
+                operation=operation,
+                output_path=str(output_path),
+                config=asdict(config),
+            )
+            subprocess.run(
+                [sys.executable, "-c", code],
+                input=json.dumps(payload),
+                text=True,
+                cwd=ROOT,
+                check=True,
+            )
             reports.append(json.loads(output_path.read_text()))
-    signatures = {(report["input_sha256"], tuple(report["padded_shape"]), report["actual_device"]) for report in reports}
+    signatures = {
+        (report["input_sha256"], tuple(report["padded_shape"]), report["actual_device"])
+        for report in reports
+    }
     if len(signatures) != 1:
-        raise AssertionError("Benchmark cases did not use matching input, padded shape and device")
+        raise AssertionError(
+            "Benchmark cases did not use matching input, padded shape and device"
+        )
     return reports
 
 

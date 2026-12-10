@@ -1,0 +1,10 @@
+/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/target/debug/deps/wgpu_sync-0bb49e0ef1788d6e.d: /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/lib.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/atomic.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/mutex.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/rwlock.rs
+
+/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/target/debug/deps/libwgpu_sync-0bb49e0ef1788d6e.rlib: /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/lib.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/atomic.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/mutex.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/rwlock.rs
+
+/Users/rverleur/Documents/Personal Documents/Personal Projects/Python Projects/hologram/target/debug/deps/libwgpu_sync-0bb49e0ef1788d6e.rmeta: /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/lib.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/atomic.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/mutex.rs /Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/rwlock.rs
+
+/Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/lib.rs:
+/Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/atomic.rs:
+/Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/mutex.rs:
+/Users/rverleur/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-sync-31.0.1/src/rwlock.rs:

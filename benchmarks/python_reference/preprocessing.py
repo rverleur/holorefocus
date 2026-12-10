@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 
 import torch
 import torch.nn.functional as F
@@ -65,7 +65,9 @@ def normalize_hologram(
     return torch.clamp(normalized, min=0.0)
 
 
-def build_hann_window(shape: tuple[int, int], device: torch.device, dtype: torch.dtype) -> torch.Tensor:
+def build_hann_window(
+    shape: tuple[int, int], device: torch.device, dtype: torch.dtype
+) -> torch.Tensor:
     """Build a separable 2D Hann window for the provided shape."""
 
     height, width = shape
@@ -168,11 +170,13 @@ def crop_to_region(image: torch.Tensor, crop_region: CropRegion) -> torch.Tensor
     """Crop a 2D image or 3D depth stack back to the original field of view."""
 
     if image.ndim == 2:
-        return image[crop_region.top:crop_region.bottom, crop_region.left:crop_region.right]
+        return image[
+            crop_region.top : crop_region.bottom, crop_region.left : crop_region.right
+        ]
     if image.ndim == 3:
         return image[
             :,
-            crop_region.top:crop_region.bottom,
-            crop_region.left:crop_region.right,
+            crop_region.top : crop_region.bottom,
+            crop_region.left : crop_region.right,
         ]
     raise ValueError("image must be 2D or 3D")
