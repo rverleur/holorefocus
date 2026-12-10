@@ -7,6 +7,83 @@ backend imports the installed `holorefocus.Hologram` and records the actual
 loaded source files, so the measured package can be identified. The frozen
 reference is a test fixture only; it is not an installed compatibility API.
 
+## Public API fusion on main (`e1788e7`)
+
+The current main package was measured with `fusion="eager"` and `fusion="auto"`
+on Apple M4 Max, 128 GiB RAM, Python 3.12.8, PyTorch 2.15.0 and NumPy 2.5.5.
+The input was the same seeded 5000×4000 float32 noise image, with 532 nm
+wavelength, 1.07 µm pitch, Hann/replicate padding and a 16384² FFT domain.
+Each mode/operation ran in a fresh process: 12 CPU threads, one interop thread,
+three warmups and 30 synchronized public API measurements. Source hashes,
+input hashes, actual phase samples and layouts match across all six reports.
+Every automatic run confirmed one ready compiled layout and no fallback.
+
+| Operation | Eager mean, ms (95% interval) | Auto mean, ms (95% interval) | Speedup |
+| --- | ---: | ---: | ---: |
+| Refocus, device tensor | [58.101 (58.034–58.178)](results/fusion_api/eager_resident.json) | [39.742 (39.711–39.777)](results/fusion_api/auto_resident.json) | **1.46×** |
+| Refocus, host NumPy array | [58.318 (58.257–58.405)](results/fusion_api/eager_host.json) | [41.089 (40.219–42.772)](results/fusion_api/auto_host.json) | **1.42×** |
+| Ten-depth projection, host NumPy array | [618.073 (617.760–618.414)](results/fusion_api/eager_projection.json) | [441.744 (440.386–443.085)](results/fusion_api/auto_projection.json) | **1.40×** |
+
+Latency fell by 31.6%, 29.5% and 28.5%, respectively. Refocus calls cycled
+through ten requested depths from 5 to 15 mm; projections processed all ten
+depths with `batch_size=1`. Resident timings include completed GPU work; host
+and projection timings also include NumPy output/readback. All samples remain,
+including the 65.010 ms auto host outlier and variation across the projection
+run. Bootstrap intervals describe within-run variation, not repeatability
+between runs or hardware. These comparisons isolate fusion on the same main
+package; historical rows below use earlier implementations.
+
+### Startup and frame preparation
+
+The first refocus in each automatic process took **1.057–1.068 s**, versus
+**60.8–62.1 ms** for eager. This includes lazy compilation or cache loading;
+existing disk compiler caches were allowed. It is not a measurement of
+compilation from an empty cache. Startup is excluded from the warmed table.
+
+Single first-in-process constructors took **417.6–437.0 ms**. These observations
+include initial preparation and cannot be compared directly with the historical
+averaged warm-constructor results. Separately, `new_frame` received three
+warmups and 30 trials in every run, starting from a host tensor and waiting for
+the new independent spectrum while reusing the same optical coefficient:
+
+| Run containing `new_frame` measurements | Eager mean, ms (95% interval) | Auto mean, ms (95% interval) |
+| --- | ---: | ---: |
+| Resident | 50.609 (50.471–50.758) | 50.898 (50.763–51.030) |
+| Host | 50.640 (50.557–50.731) | 51.518 (50.512–53.416) |
+| Projection | 50.598 (50.437–50.749) | 51.084 (50.970–51.203) |
+
+These samples are in the corresponding raw reports linked above. Fusion changes
+the propagation product, not `new_frame` preparation; small preparation-time
+differences are not evidence of a change to that algorithm.
+
+### Numerical checks
+
+Separate [all-pixel eager/auto validation](results/fusion_api/numerical_validation.json)
+at 5, 10 and 15 mm found a maximum amplitude difference of **2.384e-7**,
+or **2.386e-7** of the peak prepared input. The ten-depth projection amplitude
+maximum difference was **1.490e-7**, or **1.491e-7** of that peak. All values
+were finite. Outputs are numerically close, not bitwise identical.
+
+Six of 20 million projection depth labels differed (**0.00003%**); the largest
+label separation was 7.78 mm. The [tie audit](results/fusion_api/depth_tie_audit.json)
+recomputed all ten amplitudes at each of those six pixels using the exact
+recorded float32 phase samples, reproducing every original winner. Eager
+minimum-to-runner-up gaps were at most **1.49e-8**; gaps between the changed
+winning candidates were at most **2.98e-8**, within the observed rounding-scale
+amplitude changes. These are verified near-ties, and some are exact float32
+ties; small amplitude error does not guarantee identical depth labels.
+
+The [independent CPU complex128 check](results/fusion_api/physical_validation.json)
+uses the same tested runtime source and padded grid. Its worst maximum error
+over the prepared-input peak was **3.40e-5**. This checks numerical propagation
+accuracy on that grid, not the physical adequacy of the padding domain.
+The final functional suite passed **343 tests with two skips**, including real
+MPS compilation, multiple layouts and sliced projection phase inputs.
+
+Run `benchmark_fusion_api.py` from its IDE configuration to reproduce the
+separate numerical validation and six fresh-process timing cases. Its first
+refocus, constructor and `new_frame` fields remain separate from steady timing.
+
 ## Recorded results before API cleanup (`f67e49c`)
 
 On Apple M4 Max with 128 GiB RAM, using MPS, Python 3.12.8, PyTorch 2.15.0,

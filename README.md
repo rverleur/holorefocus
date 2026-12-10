@@ -4,7 +4,7 @@ Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation ke
 
 The forward transform pads and transforms x first, then extends those transformed rows and transforms y. The inverse transform runs x first, crops that spatial axis, then transforms and crops y. This avoids redundant transforms while preserving the full padded frequency grid and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-The previous stable version (`9b8f50f`) averaged **59.3 ms** for refocusing a 5000×4000 image with NumPy output and **628.9 ms** for a ten-depth projection on Apple M4 Max over 30 trials. See [the recorded source, protocol, and validation](benchmarks/README.md).
+Main (`e1788e7`) averaged **39.7 ms** for completed GPU refocusing, **41.1 ms** with NumPy output, and **441.7 ms** for a ten-depth projection of a 5000×4000 image on Apple M4 Max. These warmed public API calls were **1.40–1.46× faster** than the same package with fusion disabled, over 30 trials. See [the measured intervals, startup cost, and numerical validation](benchmarks/README.md#public-api-fusion-on-main-e1788e7).
 
 ## Install
 
@@ -116,6 +116,10 @@ and any fallback reason. Use `fusion="eager"` for latency comparisons or to
 avoid compilation startup cost.
 
 ## Development and measurements
+
+Adaptive padding and the new automatic FFT-size policy remain on
+`codex/dimensionless-adaptive-refocus` for further benchmarking. Main retains
+the fixed `padding_factor` and `use_next_power_of_two` controls.
 
 ```bash
 uv run --locked --extra test pytest -q
