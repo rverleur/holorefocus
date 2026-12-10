@@ -157,7 +157,8 @@ def benchmark(backend, stage, output_path, config=None):
                           if stage == "pad_fft" else cls(image=image, **options))
                 synchronize()
                 seconds = (time.perf_counter_ns() - started) / 1e9
-                spectrum, crop = result if stage == "pad_fft" else (result.spectrum, result.crop_region)
+                prepared = result.core if stage == "constructor" and backend == "current" else result
+                spectrum, crop = result if stage == "pad_fft" else (prepared.spectrum, prepared.crop_region)
                 if spectrum.dtype != torch.complex64 or spectrum.ndim != 2:
                     raise AssertionError("Preparation must produce a 2D complex64 spectrum")
                 details = {

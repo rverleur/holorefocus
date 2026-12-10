@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
 import torch
 
 from .preprocessing import CropRegion
@@ -11,27 +9,24 @@ from .preprocessing import CropRegion
 
 def build_rayleigh_sommerfeld_kernel(
     shape: tuple[int, int],
-    wavelength: float,
-    pixel_pitch: float,
+    wavelength_per_pixel: float,
     *,
     device: torch.device,
 ) -> torch.Tensor:
-    """Precompute the unit propagation kernel used for all refocus depths.
+    """Return the dimensionless exponent coefficient for phase distance kz.
 
-    The returned tensor is the depth-independent part of the transfer function.
-    Refocusing at a specific depth only needs ``exp(kernel * depth)``.
+    Frequencies are cycles per pixel and q = wavelength/pixel_pitch * frequency.
+    Remove the spatially uniform carrier phase, which cannot affect amplitude.
+    Rationalizing sqrt(1-q^2)-1 avoids cancellation and improves float32 phase
+    accuracy. Evanescent components retain the original signed propagation law.
     """
 
     height, width = shape
-    frequency_y = torch.fft.fftfreq(height, d=pixel_pitch, device=device, dtype=torch.float32)
-    frequency_x = torch.fft.fftfreq(width, d=pixel_pitch, device=device, dtype=torch.float32)
-    fy, fx = torch.meshgrid(frequency_y, frequency_x, indexing="ij")
-
-    # The square root naturally becomes complex for evanescent components,
-    # which lets the Fourier-domain propagation model handle them correctly.
-    propagation_term = 1.0 - (wavelength * fx) ** 2 - (wavelength * fy) ** 2
-    propagation_term = propagation_term.to(torch.complex64)
-    return -1j * (2.0 * math.pi / wavelength) * torch.sqrt(propagation_term)
+    qy = wavelength_per_pixel * torch.fft.fftfreq(height, device=device, dtype=torch.float32)
+    qx = wavelength_per_pixel * torch.fft.fftfreq(width, device=device, dtype=torch.float32)
+    radius_squared = qy[:, None].square() + qx[None, :].square()
+    axial = torch.sqrt((1.0 - radius_squared).to(torch.complex64))
+    return 1j * radius_squared / (1.0 + axial)
 
 
 def refocus_stack(
@@ -41,7 +36,7 @@ def refocus_stack(
     *,
     crop_region: CropRegion,
 ) -> torch.Tensor:
-    """Refocus prepared 1-D float32 depths into the requested spatial crop.
+    """Refocus prepared 1-D float32 phase distances kz into the spatial crop.
 
     Transform x first, retain the requested x coordinates, then transform y.
     Cropping an already transformed axis preserves every frequency and the

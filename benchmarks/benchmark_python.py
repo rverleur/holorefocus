@@ -205,16 +205,17 @@ def _prepare(backend, config):
         if backend == "reference" else
         "preprocessing and cached spectrum/kernel preparation only; no initial refocus"
     )
+    prepared = engine.core if backend == "current" else engine
     metadata["original_shape"] = list(engine.original_shape)
     metadata["padded_shape"] = list(engine.padded_shape)
-    metadata["actual_device"] = str(engine.spectrum.device)
+    metadata["actual_device"] = str(prepared.spectrum.device)
     metadata["algorithm"] = (
         "cached spectrum; full torch.fft.ifft2; magnitude then crop"
         if backend == "reference" else
-        "cached spectrum; x-first torch.fft.ifft; crop x; strided y inverse FFT; crop y then magnitude"
+        "cached spectrum; dimensionless carrier-removed propagation for current; x-first inverse FFT; crop x; strided y inverse FFT; crop y then magnitude"
     )
-    metadata["actual_dtype"] = str(engine.spectrum.real.dtype)
-    metadata["actual_complex_dtype"] = str(engine.spectrum.dtype)
+    metadata["actual_dtype"] = str(prepared.spectrum.real.dtype)
+    metadata["actual_complex_dtype"] = str(prepared.spectrum.dtype)
     if metadata["actual_dtype"] != "torch.float32" or metadata["actual_complex_dtype"] != "torch.complex64":
         raise AssertionError("Expected float32/complex64 preparation")
     if hasattr(engine, "optimization_info"):
@@ -291,7 +292,7 @@ def benchmark(backend, operation, output_path, config=None):
                 if tuple(result.shape) != expected_shape:
                     raise AssertionError("Unexpected output shape")
                 if operation == "resident":
-                    if not isinstance(result, torch.Tensor) or result.dtype != torch.float32 or result.device != engine.spectrum.device:
+                    if not isinstance(result, torch.Tensor) or result.dtype != torch.float32 or result.device != engine.device:
                         raise AssertionError("Resident result must be float32 on the selected device")
                 elif not isinstance(result, np.ndarray) or result.dtype != np.float32:
                     raise AssertionError("Host result must be a float32 NumPy array")

@@ -1,0 +1,614 @@
+{
+  "config": {
+    "height": 129,
+    "width": 193,
+    "seed": 20261208,
+    "depths": [
+      -0.015,
+      0.0,
+      0.005,
+      0.015
+    ],
+    "wavelength": 5.32e-07,
+    "pixel_pitch": 1.07e-06,
+    "padding_factor": 1.0,
+    "use_next_power_of_two": true,
+    "apodization": "hann",
+    "padding_mode": "replicate",
+    "padding_value": 0.0,
+    "background": "none",
+    "device": "gpu",
+    "threads": 12,
+    "interop_threads": 1,
+    "row_block": 128,
+    "maximum_peak_normalized_error": 0.001
+  },
+  "git": {
+    "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+    "working_tree_dirty": true
+  },
+  "frozen_reference": {
+    "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+    "source_directory": "src/holorefocus",
+    "sha256": {
+      "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+      "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+      "hologram.py": "191babf5e16d687b8e232f2ffa6d65334e7664f6b53e1260e4ed1341104192a3",
+      "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+      "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+    }
+  },
+  "current_source_sha256": {
+    "__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+    "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+    "core.py": "72a07c1c5ef993e329052b99627d94ee596689e78a5a33308c7b76d95369ed80",
+    "fft_sizes.py": "8513f21e6cdddc53649932f858094b97f21e7bff19d9351334bd5b3f53a1baba",
+    "hologram.py": "2b0920f12b1949d7dd01624bdf62e1a91507919690cbee3c6994cb7ff1f501f1",
+    "padding.py": "c1601d12e38d64d5f466ba5403be9dbc17c5303cc3c2f9da0bc27c37c1562be1",
+    "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+    "propagation.py": "4b649b960da0bd447503ac1bca082592fede0e01365a978b52174c2e0e20e43d",
+    "propagation_product.py": "8db5eea398743a993fa23a3f8fd1379fb9b13038130a1ebc64eac7bad63cc189"
+  },
+  "harness_sha256": "007306fba7fefb7135184bfbac978458e6097837c7db2b12dd7f718cc88f89d7",
+  "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+  "python_executable": "/Users/rverleur/.codex/worktrees/dimensionless-refocus/hologram/.venv/bin/python",
+  "torch": "2.15.0",
+  "numpy": "2.5.5",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "status": "complete",
+  "started_utc": "2026-12-10T03:11:25.208462+00:00",
+  "acceptance_definition": "maximum absolute amplitude error across every pixel divided by peak absolute common prepared input (after float32 normalization/windowing)",
+  "timing_note": "single validation preparation/refocus calls; no warmups or repeated performance benchmark",
+  "backends": [
+    {
+      "backend": "physical_float64",
+      "config": {
+        "height": 129,
+        "width": 193,
+        "seed": 20261208,
+        "depths": [
+          -0.015,
+          0.0,
+          0.005,
+          0.015
+        ],
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "padding_factor": 1.0,
+        "use_next_power_of_two": true,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "background": "none",
+        "device": "gpu",
+        "threads": 12,
+        "interop_threads": 1,
+        "row_block": 128,
+        "maximum_peak_normalized_error": 0.001
+      },
+      "git": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "working_tree_dirty": true
+      },
+      "frozen_reference": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "source_directory": "src/holorefocus",
+        "sha256": {
+          "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+          "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+          "hologram.py": "191babf5e16d687b8e232f2ffa6d65334e7664f6b53e1260e4ed1341104192a3",
+          "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+          "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+        }
+      },
+      "current_source_sha256": {
+        "__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+        "core.py": "72a07c1c5ef993e329052b99627d94ee596689e78a5a33308c7b76d95369ed80",
+        "fft_sizes.py": "8513f21e6cdddc53649932f858094b97f21e7bff19d9351334bd5b3f53a1baba",
+        "hologram.py": "2b0920f12b1949d7dd01624bdf62e1a91507919690cbee3c6994cb7ff1f501f1",
+        "padding.py": "c1601d12e38d64d5f466ba5403be9dbc17c5303cc3c2f9da0bc27c37c1562be1",
+        "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+        "propagation.py": "4b649b960da0bd447503ac1bca082592fede0e01365a978b52174c2e0e20e43d",
+        "propagation_product.py": "8db5eea398743a993fa23a3f8fd1379fb9b13038130a1ebc64eac7bad63cc189"
+      },
+      "harness_sha256": "007306fba7fefb7135184bfbac978458e6097837c7db2b12dd7f718cc88f89d7",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/dimensionless-refocus/hologram/.venv/bin/python",
+      "torch": "2.15.0",
+      "numpy": "2.5.5",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "input_sha256": "50f8c95194a9f441ad6bc68ea90d5c4dffa04e5d63548ed3519ed9c8c901b81d",
+      "raw_input_peak": 0.9999735355377197,
+      "prepared_input_sha256": "ba88ecefc852365d00f638594d75df14f68fe567647e4397a053b3432166543b",
+      "prepared_input_peak": 0.9902077913284302,
+      "preparation_scope": "frozen float32 CPU normalization/windowing shared exactly by all backends; float32 backends receive prepared image with background/window disabled",
+      "background_sha256": null,
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "constructor_seconds": 0.006400541,
+      "padded_shape": [
+        512,
+        1024
+      ],
+      "original_shape": [
+        129,
+        193
+      ],
+      "crop_region": [
+        129,
+        258,
+        193,
+        386
+      ],
+      "actual_device": "cpu",
+      "outputs": [
+        {
+          "depth": -0.015,
+          "refocus_seconds": 0.005071375,
+          "filename": "physical_float64_0.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float64",
+          "sha256": "71eb59e4a517ce75301aabcc7d55abf613072fafde335f07534a06ab88b237f0"
+        },
+        {
+          "depth": 0.0,
+          "refocus_seconds": 0.004146458,
+          "filename": "physical_float64_1.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float64",
+          "sha256": "86b5818f4779201ffd06415bf0fc1b5fcf6eb81d61e87c00b482ae8da8e4c58c"
+        },
+        {
+          "depth": 0.005,
+          "refocus_seconds": 0.004476083,
+          "filename": "physical_float64_2.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float64",
+          "sha256": "9338c3c6d8e74a96cace2a8fbf2b115709780124264ae411b22e7264558ac169"
+        },
+        {
+          "depth": 0.015,
+          "refocus_seconds": 0.004433167,
+          "filename": "physical_float64_3.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float64",
+          "sha256": "c54be5adeafb93c5727b602453ada3617a74a8c821745a02a7fb1f962c3a4104"
+        }
+      ],
+      "prepared_peak": 0.9902077913284302,
+      "complex_dtype": "complex128",
+      "input_calculation_dtype": "float64",
+      "reference_definition": "identical frozen float32 prepared input promoted to float64; independent two-stage padding, dimensional frequencies, full carrier, full complex128 fft2/ifft2"
+    },
+    {
+      "backend": "legacy_float32",
+      "config": {
+        "height": 129,
+        "width": 193,
+        "seed": 20261208,
+        "depths": [
+          -0.015,
+          0.0,
+          0.005,
+          0.015
+        ],
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "padding_factor": 1.0,
+        "use_next_power_of_two": true,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "background": "none",
+        "device": "gpu",
+        "threads": 12,
+        "interop_threads": 1,
+        "row_block": 128,
+        "maximum_peak_normalized_error": 0.001
+      },
+      "git": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "working_tree_dirty": true
+      },
+      "frozen_reference": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "source_directory": "src/holorefocus",
+        "sha256": {
+          "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+          "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+          "hologram.py": "191babf5e16d687b8e232f2ffa6d65334e7664f6b53e1260e4ed1341104192a3",
+          "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+          "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+        }
+      },
+      "current_source_sha256": {
+        "__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+        "core.py": "72a07c1c5ef993e329052b99627d94ee596689e78a5a33308c7b76d95369ed80",
+        "fft_sizes.py": "8513f21e6cdddc53649932f858094b97f21e7bff19d9351334bd5b3f53a1baba",
+        "hologram.py": "2b0920f12b1949d7dd01624bdf62e1a91507919690cbee3c6994cb7ff1f501f1",
+        "padding.py": "c1601d12e38d64d5f466ba5403be9dbc17c5303cc3c2f9da0bc27c37c1562be1",
+        "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+        "propagation.py": "4b649b960da0bd447503ac1bca082592fede0e01365a978b52174c2e0e20e43d",
+        "propagation_product.py": "8db5eea398743a993fa23a3f8fd1379fb9b13038130a1ebc64eac7bad63cc189"
+      },
+      "harness_sha256": "007306fba7fefb7135184bfbac978458e6097837c7db2b12dd7f718cc88f89d7",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/dimensionless-refocus/hologram/.venv/bin/python",
+      "torch": "2.15.0",
+      "numpy": "2.5.5",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "input_sha256": "50f8c95194a9f441ad6bc68ea90d5c4dffa04e5d63548ed3519ed9c8c901b81d",
+      "raw_input_peak": 0.9999735355377197,
+      "prepared_input_sha256": "ba88ecefc852365d00f638594d75df14f68fe567647e4397a053b3432166543b",
+      "prepared_input_peak": 0.9902077913284302,
+      "preparation_scope": "frozen float32 CPU normalization/windowing shared exactly by all backends; float32 backends receive prepared image with background/window disabled",
+      "background_sha256": null,
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "constructor_seconds": 0.099983333,
+      "padded_shape": [
+        512,
+        1024
+      ],
+      "original_shape": [
+        129,
+        193
+      ],
+      "crop_region": [
+        129,
+        258,
+        193,
+        386
+      ],
+      "actual_device": "mps:0",
+      "outputs": [
+        {
+          "depth": -0.015,
+          "refocus_seconds": 0.004640792,
+          "filename": "legacy_float32_0.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "26a92a76c2c663dbc15fdac4fd1fdd07cfaaa12baf3d3e26ae87801eb4e84629"
+        },
+        {
+          "depth": 0.0,
+          "refocus_seconds": 0.000719375,
+          "filename": "legacy_float32_1.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "9d4b50b127dc8fcaa6b05f86dd4e5355aa19fcf64fab807a62f2092c29e857c3"
+        },
+        {
+          "depth": 0.005,
+          "refocus_seconds": 0.001056209,
+          "filename": "legacy_float32_2.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "7ce8f31ca7e9a4e58f404e16b64ed5e14c1d96c19af60797f0b92e50d8703472"
+        },
+        {
+          "depth": 0.015,
+          "refocus_seconds": 0.00066875,
+          "filename": "legacy_float32_3.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "fed0ac0228a8d053d47c8c650b5cbafdffe2968bc953358186867703aa55754d"
+        }
+      ],
+      "complex_dtype": "complex64",
+      "input_calculation_dtype": "float32"
+    },
+    {
+      "backend": "dimensionless_float32",
+      "config": {
+        "height": 129,
+        "width": 193,
+        "seed": 20261208,
+        "depths": [
+          -0.015,
+          0.0,
+          0.005,
+          0.015
+        ],
+        "wavelength": 5.32e-07,
+        "pixel_pitch": 1.07e-06,
+        "padding_factor": 1.0,
+        "use_next_power_of_two": true,
+        "apodization": "hann",
+        "padding_mode": "replicate",
+        "padding_value": 0.0,
+        "background": "none",
+        "device": "gpu",
+        "threads": 12,
+        "interop_threads": 1,
+        "row_block": 128,
+        "maximum_peak_normalized_error": 0.001
+      },
+      "git": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "working_tree_dirty": true
+      },
+      "frozen_reference": {
+        "commit": "9b8f50f43fe9a1765a3739a50da7753c80cf295a",
+        "source_directory": "src/holorefocus",
+        "sha256": {
+          "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+          "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+          "hologram.py": "191babf5e16d687b8e232f2ffa6d65334e7664f6b53e1260e4ed1341104192a3",
+          "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+          "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+        }
+      },
+      "current_source_sha256": {
+        "__init__.py": "604c89690f379589df273eadd8ceccdf51a8107c7e947d03b748c853dec213cf",
+        "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+        "core.py": "72a07c1c5ef993e329052b99627d94ee596689e78a5a33308c7b76d95369ed80",
+        "fft_sizes.py": "8513f21e6cdddc53649932f858094b97f21e7bff19d9351334bd5b3f53a1baba",
+        "hologram.py": "2b0920f12b1949d7dd01624bdf62e1a91507919690cbee3c6994cb7ff1f501f1",
+        "padding.py": "c1601d12e38d64d5f466ba5403be9dbc17c5303cc3c2f9da0bc27c37c1562be1",
+        "preprocessing.py": "2dd6e4cba4e2b6f6028b409a4fab7db6d407b02abaa5c0ed81e6b937f74de581",
+        "propagation.py": "4b649b960da0bd447503ac1bca082592fede0e01365a978b52174c2e0e20e43d",
+        "propagation_product.py": "8db5eea398743a993fa23a3f8fd1379fb9b13038130a1ebc64eac7bad63cc189"
+      },
+      "harness_sha256": "007306fba7fefb7135184bfbac978458e6097837c7db2b12dd7f718cc88f89d7",
+      "python": "3.12.8 (main, Jun 25 2026, 15:43:57) [Clang 17.0.0 (clang-1700.3.19.1)]",
+      "python_executable": "/Users/rverleur/.codex/worktrees/dimensionless-refocus/hologram/.venv/bin/python",
+      "torch": "2.15.0",
+      "numpy": "2.5.5",
+      "platform": "macOS-26.6.2-arm64-arm-64bit",
+      "input_sha256": "50f8c95194a9f441ad6bc68ea90d5c4dffa04e5d63548ed3519ed9c8c901b81d",
+      "raw_input_peak": 0.9999735355377197,
+      "prepared_input_sha256": "ba88ecefc852365d00f638594d75df14f68fe567647e4397a053b3432166543b",
+      "prepared_input_peak": 0.9902077913284302,
+      "preparation_scope": "frozen float32 CPU normalization/windowing shared exactly by all backends; float32 backends receive prepared image with background/window disabled",
+      "background_sha256": null,
+      "actual_threads": {
+        "intraop": 12,
+        "interop": 1
+      },
+      "constructor_seconds": 0.094206083,
+      "padded_shape": [
+        512,
+        1024
+      ],
+      "original_shape": [
+        129,
+        193
+      ],
+      "crop_region": [
+        129,
+        258,
+        193,
+        386
+      ],
+      "actual_device": "mps:0",
+      "outputs": [
+        {
+          "depth": -0.015,
+          "refocus_seconds": 0.010794084,
+          "filename": "dimensionless_float32_0.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "e58efa24405c83ab21ea092405ebfe7eae6ebe0ada15c799e39c5e429d19594c"
+        },
+        {
+          "depth": 0.0,
+          "refocus_seconds": 0.000979834,
+          "filename": "dimensionless_float32_1.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "9d4b50b127dc8fcaa6b05f86dd4e5355aa19fcf64fab807a62f2092c29e857c3"
+        },
+        {
+          "depth": 0.005,
+          "refocus_seconds": 0.000669917,
+          "filename": "dimensionless_float32_2.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "9860128975d27113f05aa8eb1ee87cc02d687d6bf6dc7c289962801fd4dd1156"
+        },
+        {
+          "depth": 0.015,
+          "refocus_seconds": 0.000992,
+          "filename": "dimensionless_float32_3.npy",
+          "shape": [
+            129,
+            193
+          ],
+          "dtype": "float32",
+          "sha256": "b1556a33a7a570a0a40185dba48fa83998accf2539cac0a5db5e81350c109c82"
+        }
+      ],
+      "complex_dtype": "complex64",
+      "input_calculation_dtype": "float32"
+    }
+  ],
+  "comparisons": [
+    {
+      "backend": "legacy_float32",
+      "depth": -0.015,
+      "pixels_compared": 24897,
+      "max_abs_error": 0.0006160208220850269,
+      "max_error_pixel": [
+        119,
+        165
+      ],
+      "actual_at_max_error": 0.04713115468621254,
+      "reference_at_max_error": 0.04651513386412751,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 0.0006221126792575462,
+      "reference_peak": 0.39720329217163813,
+      "rms_error": 0.0001714743674415529,
+      "normalized_rms_error": 0.0009682703402035223,
+      "within_tolerance": true
+    },
+    {
+      "backend": "legacy_float32",
+      "depth": 0.0,
+      "pixels_compared": 24897,
+      "max_abs_error": 1.0728836059570312e-06,
+      "max_error_pixel": [
+        53,
+        109
+      ],
+      "actual_at_max_error": 0.8768559694290161,
+      "reference_at_max_error": 0.8768570423126221,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 1.0834933994184048e-06,
+      "reference_peak": 0.9902077913284302,
+      "rms_error": 1.2832041159054744e-07,
+      "normalized_rms_error": 6.045913416502992e-07,
+      "within_tolerance": true
+    },
+    {
+      "backend": "legacy_float32",
+      "depth": 0.005,
+      "pixels_compared": 24897,
+      "max_abs_error": 0.0002049651674931141,
+      "max_error_pixel": [
+        18,
+        176
+      ],
+      "actual_at_max_error": 0.0039045342709869146,
+      "reference_at_max_error": 0.0036995691034938005,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 0.00020699207710549275,
+      "reference_peak": 0.5412097598821647,
+      "rms_error": 4.288859270476194e-05,
+      "normalized_rms_error": 0.00023261432929066122,
+      "within_tolerance": true
+    },
+    {
+      "backend": "legacy_float32",
+      "depth": 0.015,
+      "pixels_compared": 24897,
+      "max_abs_error": 0.0006159872944723407,
+      "max_error_pixel": [
+        119,
+        165
+      ],
+      "actual_at_max_error": 0.047131121158599854,
+      "reference_at_max_error": 0.04651513386412751,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 0.0006220788200888143,
+      "reference_peak": 0.3972032921716381,
+      "rms_error": 0.0001714778907784241,
+      "normalized_rms_error": 0.0009682902355537243,
+      "within_tolerance": true
+    },
+    {
+      "backend": "dimensionless_float32",
+      "depth": -0.015,
+      "pixels_compared": 24897,
+      "max_abs_error": 1.901131322918498e-05,
+      "max_error_pixel": [
+        121,
+        177
+      ],
+      "actual_at_max_error": 0.04879352077841759,
+      "reference_at_max_error": 0.04881253209164677,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 1.9199316947082417e-05,
+      "reference_peak": 0.39720329217163813,
+      "rms_error": 4.627011355681156e-06,
+      "normalized_rms_error": 2.612750772221411e-05,
+      "within_tolerance": true
+    },
+    {
+      "backend": "dimensionless_float32",
+      "depth": 0.0,
+      "pixels_compared": 24897,
+      "max_abs_error": 1.0728836059570312e-06,
+      "max_error_pixel": [
+        53,
+        109
+      ],
+      "actual_at_max_error": 0.8768559694290161,
+      "reference_at_max_error": 0.8768570423126221,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 1.0834933994184048e-06,
+      "reference_peak": 0.9902077913284302,
+      "rms_error": 1.2832041159054744e-07,
+      "normalized_rms_error": 6.045913416502992e-07,
+      "within_tolerance": true
+    },
+    {
+      "backend": "dimensionless_float32",
+      "depth": 0.005,
+      "pixels_compared": 24897,
+      "max_abs_error": 8.289825438878573e-06,
+      "max_error_pixel": [
+        60,
+        118
+      ],
+      "actual_at_max_error": 0.43242111802101135,
+      "reference_at_max_error": 0.4324128281955725,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 8.371803889522234e-06,
+      "reference_peak": 0.5412097598821647,
+      "rms_error": 1.8896649792460233e-06,
+      "normalized_rms_error": 1.024895255382348e-05,
+      "within_tolerance": true
+    },
+    {
+      "backend": "dimensionless_float32",
+      "depth": 0.015,
+      "pixels_compared": 24897,
+      "max_abs_error": 1.8988961487421963e-05,
+      "max_error_pixel": [
+        121,
+        177
+      ],
+      "actual_at_max_error": 0.04879354313015938,
+      "reference_at_max_error": 0.0488125320916468,
+      "prepared_input_peak": 0.9902077913284302,
+      "max_error_over_prepared_input_peak": 1.9176744167955896e-05,
+      "reference_peak": 0.3972032921716381,
+      "rms_error": 4.626910648676057e-06,
+      "normalized_rms_error": 2.612693905642725e-05,
+      "within_tolerance": true
+    }
+  ],
+  "maximum_current_error_over_prepared_input_peak": 1.9199316947082417e-05,
+  "current_within_tolerance": true,
+  "completed_utc": "2026-12-10T03:11:27.316699+00:00"
+}

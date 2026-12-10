@@ -1,10 +1,10 @@
 # holorefocus
 
-Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation kernel and PyTorch on CPU or GPU. Create one `Hologram` and reuse its cached spectrum and propagation kernel across depths.
+Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation kernel and PyTorch on CPU or GPU. `Hologram` converts dimensional inputs for a `DimensionlessHologram` core; both cache the image spectrum and propagation coefficient across depths.
 
 The forward transform pads and transforms x first, then extends those transformed rows and transforms y. The inverse transform runs x first, crops that spatial axis, then transforms and crops y. This avoids redundant transforms while preserving the full padded frequency grid and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
-The 5000×4000 workload on Apple M4 Max averaged **59.3 ms** for refocusing with NumPy output and **628.9 ms** for a ten-depth projection over 30 trials. Warm construction is measured separately: **117.4 ms**, down from 131.3 ms with full spatial padding. See [the recorded source, protocol, and validation](benchmarks/README.md).
+The previous stable version (`9b8f50f`) averaged **59.3 ms** for refocusing a 5000×4000 image with NumPy output and **628.9 ms** for a ten-depth projection on Apple M4 Max over 30 trials. See [the recorded source, protocol, and validation](benchmarks/README.md).
 
 ## Install
 
@@ -20,7 +20,7 @@ The locked dependencies use uv's global cache with `link-mode = "hardlink"`. Mat
 
 ## Refocus an image
 
-**Wavelength, pixel pitch, and all depths are in metres.** Supply positive, finite wavelength and pixel pitch values for your optical setup.
+**Use one consistent length unit for wavelength, pixel pitch, and all depths.** The examples use metres. Micrometres or any other consistent unit give the same amplitudes; projection depths use the same unit. Supply positive, finite wavelength and pixel pitch values for your optical setup.
 
 ```python
 import numpy as np
@@ -40,6 +40,20 @@ projection = holo.minimum_amplitude_projection(
 See [examples/refocus.py](examples/refocus.py) for an IDE-ready script with configuration at the bottom.
 
 Inputs may be NumPy arrays or PyTorch tensors. Images must be real, nonempty, two-dimensional arrays; inputs are converted to float32 on the selected device. An optional background must have the image's shape or shape `(1, 1)`. Background normalization clamps its denominator to float32 epsilon and clips negative normalized image values to zero.
+
+`new_frame(image)` reuses this object's background, window, padding, device and propagation coefficient. It prepares an independent spectrum using staged padding; previous frames remain valid. The image must have the same shape. There is no global cache shared by unrelated holograms.
+
+## Dimensionless core
+
+`DimensionlessHologram(image, wavelength_per_pixel=...)` accepts the ratio
+`wavelength / pixel_pitch`. Its `refocus` and projection distances are the phase
+distance `kz = 2*pi*depth/wavelength`. Access it directly or through `holo.core`.
+The dimensionless frequency coordinates are `q = wavelength_per_pixel * fftfreq(N)`.
+Propagation uses the coefficient `i*q_squared/(1 + sqrt(1-q_squared))`, multiplied
+by `kz` inside the exponential. This rationalized expression removes the uniform
+carrier phase without changing amplitude and reduces float32 cancellation and
+phase-rounding errors. The [angular-spectrum equation](https://phys.libretexts.org/Bookshelves/Optics/BSc_Optics_(Konijnenberg_Adam_and_Urbach)/06%3A_Scalar_diffraction_optics/6.04%3A_Angular_Spectrum_Method)
+gives the underlying propagation law. Signed evanescent propagation is retained.
 
 ## Devices and outputs
 
@@ -76,7 +90,10 @@ For inference with gradient-enabled input tensors, wrap construction and calls i
 
 Hann apodization precedes padding; it does not replace the propagation margin. Reflect and circular padding follow PyTorch's size restrictions. Changing optical or preprocessing settings requires constructing a new `Hologram`.
 
-Inspect `device`, `original_shape`, `padded_shape`, and `crop_region` for device/layout metadata. Constructor settings are available as attributes: `wavelength`, `pixel_pitch`, `padding_factor`, `apodization`, `padding_mode`, and `padding_value`. Treat the cached `spectrum` and `unit_kernel` tensors as read-only.
+Inspect `device`, `original_shape`, and `padded_shape` for device/layout metadata.
+`holo.wavelength` and `holo.pixel_pitch` retain dimensional optical settings.
+Dimensionless preprocessing settings, `crop_region`, and the read-only cached
+`spectrum` and `unit_kernel` tensors belong to `holo.core`.
 
 ## Development and measurements
 
