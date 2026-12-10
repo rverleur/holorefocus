@@ -177,6 +177,13 @@ def _metadata(backend, config):
     }
 
 
+def _fft_options(config, backend):
+    """Keep historical benchmark domains explicit for each API generation."""
+    if backend == "current":
+        return {"fft_size": "power2" if config.use_next_power_of_two else "exact"}
+    return {"use_next_power_of_two": config.use_next_power_of_two}
+
+
 def _prepare(backend, config):
     # Thread settings belong to this isolated benchmark process, not the package.
     torch.set_num_threads(config.threads)
@@ -195,7 +202,7 @@ def _prepare(backend, config):
     started = time.perf_counter_ns()
     engine = cls(
         image=torch.from_numpy(image), wavelength=config.wavelength, pixel_pitch=config.pixel_pitch,
-        padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
+        padding_factor=config.padding_factor, **_fft_options(config, backend),
         apodization=config.apodization, padding_mode=config.padding_mode,
         padding_value=config.padding_value, device=device,
     )

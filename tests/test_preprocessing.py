@@ -37,7 +37,7 @@ def test_padding_returns_crop_that_restores_original_image():
         padding_factor=0.5,
         mode="constant",
         constant_value=0.0,
-        use_next_power_of_two=False,
+        fft_size="exact",
     )
 
     padded = torch.fft.ifft2(spectrum).real

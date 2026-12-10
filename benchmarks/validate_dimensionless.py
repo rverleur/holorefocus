@@ -216,7 +216,10 @@ def _export(payload):
             else:
                 raise ValueError("Unknown validation backend")
             engine = cls(prepared_image, wavelength=config.wavelength, pixel_pitch=config.pixel_pitch, background=None,
-                         padding_factor=config.padding_factor, use_next_power_of_two=config.use_next_power_of_two,
+                         padding_factor=config.padding_factor,
+                         **({"fft_size": "power2" if config.use_next_power_of_two else "exact"}
+                            if backend == "dimensionless_float32" else
+                            {"use_next_power_of_two": config.use_next_power_of_two}),
                          apodization=None, padding_mode=config.padding_mode,
                          padding_value=config.padding_value, device=device)
             prepared = engine.core if hasattr(engine, "core") else engine

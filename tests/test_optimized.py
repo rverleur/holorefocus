@@ -44,7 +44,7 @@ def full_reference(hologram, depths):
     ((9, 7), 0.25, False), ((1, 8), 0.0, False), ((8, 1), 0.0, False),
 ])
 def test_pruned_inverse_preserves_full_transform(device, shape, padding, power_of_two):
-    h = make_hologram(device, shape, padding_factor=padding, use_next_power_of_two=power_of_two)
+    h = make_hologram(device, shape, padding_factor=padding, fft_size="power2" if power_of_two else "exact")
     depths = [0.0, 0.005, -0.015]
     torch.testing.assert_close(h.refocus(depths), full_reference(h, depths), rtol=1e-4, atol=2e-6)
     torch.testing.assert_close(h.refocus(depths[1]), full_reference(h, depths[1])[0], rtol=1e-4, atol=2e-6)

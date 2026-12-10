@@ -16,7 +16,7 @@ def image(shape=(15, 23)):
 
 @pytest.mark.parametrize("length_unit", [1.0, 1e3, 1e6, 1e9])
 def test_dimensional_wrapper_is_invariant_to_length_unit(length_unit):
-    options = dict(padding_factor=0.25, use_next_power_of_two=False, device="cpu")
+    options = dict(padding_factor=0.25, fft_size="exact", device="cpu")
     reference = Hologram(image(), wavelength=532e-9, pixel_pitch=1.07e-6, **options)
     scaled = Hologram(image(), wavelength=532e-9 * length_unit,
                       pixel_pitch=1.07e-6 * length_unit, **options)
@@ -39,7 +39,7 @@ def test_wrapper_matches_explicit_dimensionless_engine():
 def test_dimensionless_amplitude_matches_independent_double_precision(ratio, phase_distance):
     values = torch.from_numpy(image())
     core = DimensionlessHologram(values, wavelength_per_pixel=ratio, padding_factor=0.25,
-                                use_next_power_of_two=False, apodization=None, device="cpu")
+                                fft_size="exact", apodization=None, device="cpu")
     padded, crop = pad_hologram(values.double(), 0.25, mode="replicate", use_next_power_of_two=False)
     fy = torch.fft.fftfreq(padded.shape[0], dtype=torch.float64)
     fx = torch.fft.fftfreq(padded.shape[1], dtype=torch.float64)

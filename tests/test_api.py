@@ -35,7 +35,7 @@ def make_hologram(device):
     def make(image=None, **options):
         defaults = dict(
             wavelength=532e-9, pixel_pitch=1.07e-6,
-            padding_factor=0.0, use_next_power_of_two=False,
+            padding_factor=0.0, fft_size="exact",
             apodization=None, device=device,
         )
         defaults.update(options)
@@ -232,6 +232,8 @@ def test_signatures_require_explicit_configuration_and_projection_sampling():
     assert constructor["wavelength"].kind is inspect.Parameter.KEYWORD_ONLY
     assert constructor["pixel_pitch"].kind is inspect.Parameter.KEYWORD_ONLY
     assert constructor["device"].default == "auto"
+    assert constructor["fft_size"].default == "auto"
+    assert "use_next_power_of_two" not in constructor
     projection = inspect.signature(Hologram.minimum_amplitude_projection).parameters
     assert projection["steps"].kind is inspect.Parameter.KEYWORD_ONLY
     assert projection["steps"].default is inspect.Parameter.empty

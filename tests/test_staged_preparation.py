@@ -72,7 +72,7 @@ def test_staged_spectrum_matches_two_stage_full_padding(device, mode, value, sha
     expected, expected_region = fully_padded_spectrum(image, factor, mode, value, next_power)
     actual, actual_region = prepare_spectrum(
         image, factor, mode=mode, constant_value=value,
-        use_next_power_of_two=next_power,
+        fft_size="power2" if next_power else "exact",
     )
     assert actual.dtype == torch.complex64
     assert actual.device == image.device
@@ -88,7 +88,7 @@ def test_mps_power_of_two_spectrum_preserves_complex_fft_path(device, apodizatio
         pytest.skip("Regression for the MPS real-versus-complex FFT rounding path")
     image = reference_apodization(image_for((32, 64), device), apodization)
     expected, _ = fully_padded_spectrum(image, 1.0, "replicate", 0.0, True)
-    actual, _ = prepare_spectrum(image, 1.0, mode="replicate", use_next_power_of_two=True)
+    actual, _ = prepare_spectrum(image, 1.0, mode="replicate", fft_size="power2")
     assert actual.shape == (128, 256)
     # Real first-axis FFTs may round differently from the complete fft2 path
     # on MPS. Matching its complex input path also protects close projection
@@ -104,7 +104,7 @@ def test_staged_preparation_preserves_input_gradients(device, mode, value):
     expected, _ = fully_padded_spectrum(expected_image, 0.25, mode, value, True)
     actual, _ = prepare_spectrum(
         actual_image, 0.25, mode=mode, constant_value=value,
-        use_next_power_of_two=True,
+        fft_size="power2",
     )
     weights = torch.linspace(0.2, 1.3, actual.numel(), dtype=torch.float32,
                              device=device).reshape(actual.shape)
@@ -140,7 +140,7 @@ def test_staged_hologram_matches_frozen_preparation_and_full_inverse(device, mod
     expected = full_field[..., region.top:region.bottom, region.left:region.right]
     hologram = Hologram(
         image, wavelength=wavelength, pixel_pitch=pixel_pitch, background=background,
-        padding_factor=0.25, use_next_power_of_two=True, apodization=apodization,
+        padding_factor=0.25, fft_size="power2", apodization=apodization,
         padding_mode=mode, padding_value=value, device=device,
     )
     assert hologram.padded_shape == tuple(spectrum.shape)
