@@ -1,0 +1,12 @@
+{
+  "commit": "bdf2b0a4ccec9f4dd9ab3b23edc13b57ae824300",
+  "source_directory": "src/holorefocus",
+  "construction_scope": "preprocessing and cached spectrum/kernel preparation only; no initial refocus",
+  "sha256": {
+    "__init__.py": "7d68c4d991c393c8b1743c5bc11e1f720967d78431600082ad1721db1f547f1c",
+    "analysis.py": "323a82f173f0611016e52a0d493fb0a3dea46bbaf368dec4d43ff88294b55f89",
+    "hologram.py": "2710d17e0ed81e9597add35ca477646a0ef2cdededb3aa747a46318ffae47fec",
+    "preprocessing.py": "79bbb0a55f8140270d3f4b3a3b1cb51fcde9ba21f929914b180ee9366d62a497",
+    "propagation.py": "c246b92f6ac278c509a9a253e836e0956363b6de134e26fbdafbf91e13eb444f"
+  }
+}

@@ -5,7 +5,7 @@ torch = pytest.importorskip("torch")
 from holorefocus.preprocessing import (
     apply_apodization,
     next_power_of_two,
-    pad_hologram,
+    prepare_spectrum,
 )
 
 
@@ -32,7 +32,7 @@ def test_apodization_has_one_explicit_disabled_setting():
 
 def test_padding_returns_crop_that_restores_original_image():
     image = torch.arange(16, dtype=torch.float32).reshape(4, 4)
-    padded, crop_region = pad_hologram(
+    spectrum, crop_region = prepare_spectrum(
         image,
         padding_factor=0.5,
         mode="constant",
@@ -40,7 +40,8 @@ def test_padding_returns_crop_that_restores_original_image():
         use_next_power_of_two=False,
     )
 
+    padded = torch.fft.ifft2(spectrum).real
     restored = padded[crop_region.top:crop_region.bottom, crop_region.left:crop_region.right]
 
     assert padded.shape == (8, 8)
-    assert torch.equal(restored, image)
+    torch.testing.assert_close(restored, image, rtol=1e-6, atol=1e-6)

@@ -2,7 +2,7 @@
 
 Refocus digital holograms in Python using a Rayleigh–Sommerfeld propagation kernel and PyTorch on CPU or GPU. Create one `Hologram` and reuse its cached spectrum and propagation kernel across depths.
 
-The optimized inverse transform runs x first, crops that spatial axis, then transforms and crops y. It preserves the full propagation padding and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
+The forward transform pads and transforms x first, then extends those transformed rows and transforms y. The inverse transform runs x first, crops that spatial axis, then transforms and crops y. This avoids redundant transforms while preserving the full padded frequency grid and both inverse-FFT normalization factors. Image calculations use `float32` and complex calculations use `complex64`.
 
 The 5000×4000 workload on Apple M4 Max averaged **60.1 ms** for refocusing with NumPy output and **623.3 ms** for a ten-depth projection over 30 trials. Construction is measured separately. See [the recorded source, protocol, and validation](benchmarks/README.md).
 

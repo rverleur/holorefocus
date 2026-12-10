@@ -13,7 +13,7 @@ from .analysis import compute_minimum_amplitude_projection
 from .preprocessing import (
     apply_apodization,
     normalize_hologram,
-    pad_hologram,
+    prepare_spectrum,
 )
 from .propagation import build_rayleigh_sommerfeld_kernel, refocus_stack
 
@@ -91,7 +91,7 @@ class Hologram:
         self._original_shape = tuple(image.shape)
         normalized = normalize_hologram(image, background)
         windowed = apply_apodization(normalized, self.apodization)
-        padded, self.crop_region = pad_hologram(
+        self.spectrum, self.crop_region = prepare_spectrum(
             windowed,
             self.padding_factor,
             mode=self.padding_mode,
@@ -99,11 +99,8 @@ class Hologram:
             use_next_power_of_two=use_next_power_of_two,
         )
 
-        # Cache the Fourier-domain representation once so later refocus calls
-        # only need a per-depth transfer function and inverse FFT.
-        self.spectrum = torch.fft.fft2(padded)
         self.unit_kernel = build_rayleigh_sommerfeld_kernel(
-            padded.shape,
+            self.spectrum.shape,
             wavelength=self.wavelength,
             pixel_pitch=self.pixel_pitch,
             device=self.device,

@@ -87,13 +87,11 @@ def _git_metadata():
         return {"commit": None, "working_tree_dirty": None}
 
 
-def _reference_class():
-    directory = ROOT / "benchmarks/python_reference"
-    manifest = json.loads((ROOT / "benchmarks/reference_manifest.json").read_text())
-    for name, digest in manifest["sha256"].items():
-        if hashlib.sha256((directory / name).read_bytes()).hexdigest() != digest:
-            raise AssertionError(f"Frozen reference changed: {name}")
-    name = "_holorefocus_original_benchmark"
+def _load_reference(directory, manifest_path, name):
+    manifest = json.loads(manifest_path.read_text())
+    for filename, digest in manifest["sha256"].items():
+        if hashlib.sha256((directory / filename).read_bytes()).hexdigest() != digest:
+            raise AssertionError(f"Frozen reference changed: {filename}")
     if name not in sys.modules:
         spec = importlib.util.spec_from_file_location(
             name, directory / "__init__.py", submodule_search_locations=[str(directory)],
@@ -104,13 +102,29 @@ def _reference_class():
     return sys.modules[name].Hologram
 
 
+def _reference_class():
+    return _load_reference(
+        ROOT / "benchmarks/python_reference", ROOT / "benchmarks/reference_manifest.json",
+        "_holorefocus_original_benchmark",
+    )
+
+
+def _padding_reference_class():
+    return _load_reference(
+        ROOT / "benchmarks/padding_reference", ROOT / "benchmarks/padding_reference/manifest.json",
+        "_holorefocus_preparation_reference",
+    )
+
+
 def _class(backend):
     if backend == "reference":
         return _reference_class()
+    if backend == "reference_bdf2":
+        return _padding_reference_class()
     if backend == "current":
         from holorefocus import Hologram
         return Hologram
-    raise ValueError("backend must be 'reference' or 'current'")
+    raise ValueError("backend must be 'reference', 'reference_bdf2', or 'current'")
 
 
 def _select_device(request):
@@ -153,7 +167,10 @@ def _metadata(backend, config):
         "platform": platform.platform(), "machine": platform.machine(), "versions": versions,
         "package_directory": str(directory),
         "package_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(directory.glob("*.py"))},
-        "reference_manifest": json.loads((ROOT / "benchmarks/reference_manifest.json").read_text()),
+        "reference_manifest": json.loads((
+            ROOT / "benchmarks/padding_reference/manifest.json" if backend == "reference_bdf2"
+            else ROOT / "benchmarks/reference_manifest.json"
+        ).read_text()),
         "harness_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted((ROOT / "benchmarks").glob("*.py"))},
         "input_dtype": "float32", "complex_dtype": "complex64",
     }
@@ -206,14 +223,14 @@ def _prepare(backend, config):
 
 
 def _host_refocus(engine, backend, depth):
-    if backend == "current":
+    if backend != "reference":
         return engine.refocus(depth, output="numpy")
     return engine.refocus(depth).detach().cpu().numpy()
 
 
 def _projection(engine, backend, config):
     options = {"steps": config.depth_count, "batch_size": config.projection_batch_size}
-    if backend == "current":
+    if backend != "reference":
         options["output"] = "numpy"
     return engine.minimum_amplitude_projection(config.depth_min, config.depth_max, **options)
 
@@ -234,7 +251,7 @@ def _summarize(times, config):
 
 
 def benchmark(backend, operation, output_path, config=None):
-    """Measure reference/current and resident/host/projection in this process."""
+    """Measure reference/reference_bdf2/current and resident/host/projection."""
     config = _config(config)
     if operation not in {"resident", "host", "projection"}:
         raise ValueError("operation must be resident, host, or projection")

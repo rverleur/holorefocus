@@ -108,19 +108,22 @@ def _pad_tensor(
     return padded.squeeze(0).squeeze(0)
 
 
-def pad_hologram(
+def prepare_spectrum(
     image: torch.Tensor,
     padding_factor: float,
     *,
-    mode: str = "constant",
+    mode: str = "replicate",
     constant_value: float = 0.0,
     use_next_power_of_two: bool = True,
 ) -> tuple[torch.Tensor, CropRegion]:
-    """Pad a hologram and return both the padded image and crop metadata.
+    """Build the fully padded spectrum while delaying padding along y.
 
-    The first pad grows the image symmetrically to create propagation margin.
-    The optional second pad extends only the bottom and right edges so the FFT
-    domain can use power-of-two dimensions without changing the crop origin.
+    Transform the original rows after padding x, extend those transformed rows
+    using the exact y-padding map, then transform y. The final spectrum has the
+    same padded frequency grid as padding both axes before a full 2-D FFT.
+    Preserve geometric and power-of-two padding as separate stages, including
+    their reflect/circular boundary behavior. Input is a prepared real float32
+    2-D tensor.
     """
 
     if padding_factor < 0:
@@ -128,29 +131,42 @@ def pad_hologram(
 
     height, width = image.shape
     pad_top = int(padding_factor * height)
-    pad_bottom = int(padding_factor * height)
     pad_left = int(padding_factor * width)
-    pad_right = int(padding_factor * width)
+    geometric_height = height + 2 * pad_top
+    geometric_width = width + 2 * pad_left
+    target_height = next_power_of_two(geometric_height) if use_next_power_of_two else geometric_height
+    target_width = next_power_of_two(geometric_width) if use_next_power_of_two else geometric_width
+    extra_bottom = target_height - geometric_height
+    extra_right = target_width - geometric_width
 
-    padded = _pad_tensor(
-        image,
-        (pad_left, pad_right, pad_top, pad_bottom),
-        mode=mode,
-        constant_value=constant_value,
+    # Integer row maps avoid complex padding kernels and reproduce both stages
+    # without allocating a fully padded spatial image. Constant rows map to one
+    # extra spatial row, transformed normally rather than guessed in frequency space.
+    extend_rows = target_height != height
+    row_indices = None
+    if extend_rows:
+        row_indices = torch.arange(height, device="cpu", dtype=torch.int64).reshape(1, 1, -1)
+        padding_options = {"mode": mode}
+        if mode == "constant":
+            padding_options["value"] = height
+            image = _pad_tensor(image, (0, 0, 0, 1), mode="constant", constant_value=constant_value)
+        row_indices = F.pad(row_indices, (pad_top, pad_top), **padding_options)
+        if extra_bottom:
+            row_indices = F.pad(row_indices, (0, extra_bottom), **padding_options)
+
+    padded_x = _pad_tensor(
+        image, (pad_left, pad_left, 0, 0), mode=mode, constant_value=constant_value,
     )
-
-    if use_next_power_of_two:
-        padded_height, padded_width = padded.shape
-        target_height = next_power_of_two(padded_height)
-        target_width = next_power_of_two(padded_width)
-        extra_bottom = target_height - padded_height
-        extra_right = target_width - padded_width
-        padded = _pad_tensor(
-            padded,
-            (0, extra_right, 0, extra_bottom),
-            mode=mode,
-            constant_value=constant_value,
+    if extra_right:
+        padded_x = _pad_tensor(
+            padded_x, (0, extra_right, 0, 0), mode=mode, constant_value=constant_value,
         )
+    # fft2 uses a complex transform on the real image. Match that arithmetic:
+    # a real-input 1-D FFT can choose a different algorithm and rounding path.
+    transformed_x = torch.fft.fft(padded_x.to(torch.complex64), dim=-1, norm="backward")
+    if row_indices is not None:
+        transformed_x = transformed_x.index_select(0, row_indices.reshape(-1).to(image.device))
+    spectrum = torch.fft.fft(transformed_x, dim=-2, norm="backward")
 
     crop_region = CropRegion(
         top=pad_top,
@@ -158,4 +174,4 @@ def pad_hologram(
         left=pad_left,
         right=pad_left + width,
     )
-    return padded, crop_region
+    return spectrum, crop_region

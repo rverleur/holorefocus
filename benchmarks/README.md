@@ -75,6 +75,45 @@ Raw reports: [device tensor](results/api_cleanup/current_resident.json),
 [projection](results/api_cleanup/current_projection.json), and
 [numerical validation](results/api_cleanup/validation.json).
 
+## Staged forward padding
+
+`padding_reference/` freezes the preparation-only package at `bdf2b0a`, before
+staged forward padding. Its manifest records all five source hashes. Unlike the
+original fixture, this baseline has the same constructor scope and pruned inverse
+transform as the current package, isolating the forward-preparation change.
+
+Preparation now pads x, transforms the original rows, extends those transformed
+rows with the original y-padding rules, and transforms y. Both geometric and
+power-of-two padding stages remain separate. A transformed constant row handles
+nonzero constant padding. Complex64 input to the first FFT preserves the original
+complex-transform arithmetic rather than selecting a real-input FFT algorithm.
+
+For the default 5000×4000 input and 16384×16384 padded grid, this removes about
+34.7% of forward FFT arithmetic. With exactly threefold padding on both axes,
+one pass saves two thirds of its work, so the whole forward transform saves about
+one third. These are arithmetic estimates, not elapsed-time predictions.
+
+Every refocus and projection batch already crops x between the inverse x and y
+transforms. The first inverse transform still needs the complete propagated
+frequency grid; its rows are not disposable spatial padding. Forward preparation
+is cached once per hologram, so its improvement affects setup, not repeated depths.
+
+Configure `benchmark_preparation.py` and `validate_preparation.py` at their IDE
+entry points. They default to `results/separable_padding/`. Preparation benchmarks
+compare `reference_bdf2` and `current`, each with three warmups and 30 trials:
+
+- `pad_fft` starts with the same normalized, windowed device tensor and includes
+  every padding operation, index-map transfer, both FFTs, and synchronization.
+- `constructor` includes the complete public constructor from a host float32
+  tensor. Neither implementation renders an initial image. Prior engines/results
+  are released outside timing; normal allocator caches remain enabled.
+
+The separate validator compares every complex spectrum value, three refocused
+images, and both projection channels in isolated processes. For strict numerical
+checks, set all four error limits to zero. Steady refocusing can be compared with
+`benchmark_python.run_benchmarks(backends=("reference_bdf2", "current"),
+output_directory="benchmarks/results/separable_padding")`.
+
 ## Protocol
 
 - One seeded float32 noise image, shape `(5000, 4000)`, seed `20261208`.
