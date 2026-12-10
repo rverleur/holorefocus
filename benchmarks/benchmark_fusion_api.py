@@ -25,10 +25,16 @@ import torch
 
 from holorefocus import Hologram
 from holorefocus.propagation_product import compilation_diagnostics
-from benchmarks.benchmark_python import (
-    ROOT, BenchmarkConfig, _config, _git_metadata, _select_device,
-    _summarize, _synchronizer, _write,
-)
+if __package__:
+    from .benchmark_python import (
+        ROOT, BenchmarkConfig, _config, _git_metadata, _select_device,
+        _summarize, _synchronizer, _write,
+    )
+else:
+    from benchmark_python import (
+        ROOT, BenchmarkConfig, _config, _git_metadata, _select_device,
+        _summarize, _synchronizer, _write,
+    )
 
 
 def _configuration(config=None):
